@@ -20,12 +20,80 @@
       "meli"
     ]
   },
+  "plugins": [
+    {
+      "name": "mercadopago",
+      "version": "1.0.1",
+      "description": "Mercado Pago full-product integration toolkit for Codex. AGENTS.md routes to integration, webhooks, test setup, review, migration, and MCP connection flows. Scaffolding works without MCP auth; live docs, credential lookup, and test-user creation require the official Mercado Pago MCP server.",
+      "repository": "https://github.com/mercadopago/mercadopago-plugins-marketplace",
+      "license": "Apache-2.0",
+      "author": "Mercado Pago Developer Experience",
+      "keywords": [
+        "mercadopago",
+        "payments",
+        "checkout",
+        "webhooks",
+        "qr",
+        "point",
+        "subscriptions",
+        "marketplace",
+        "wallet",
+        "fintech",
+        "meli"
+      ],
+      "runtime": "Codex"
+    },
+    {
+      "name": "mercadopago",
+      "version": "4.3.3",
+      "description": "Mercado Pago integration toolkit for Claude Code. One agent routes to four skills: mp-integrate (wizard for Checkout Pro, Checkout API, Bricks, QR Code, Point, Subscriptions, Marketplace, Wallet Connect, Payouts, and SmartApps — plus migration of legacy Instore integrations to the Orders API), mp-webhooks (HMAC-validated receiver scaffold and diagnostics), mp-test-setup (test users, credentials, and test cards), and mp-review (quality and security checks). Scaffolding works offline where possible; live account and documentation operations use the official Mercado Pago MCP server on demand.",
+      "repository": "https://github.com/mercadopago/mercadopago-plugins-marketplace",
+      "license": "Apache-2.0",
+      "author": "Mercado Pago Developer Experience",
+      "keywords": [
+        "mercadopago",
+        "payments",
+        "checkout",
+        "webhooks",
+        "ipn",
+        "qr",
+        "point",
+        "subscriptions",
+        "marketplace",
+        "payouts",
+        "smartapps",
+        "wallet",
+        "3ds",
+        "fintech",
+        "meli"
+      ],
+      "runtime": "Claude Code"
+    },
+    {
+      "name": "mercadopago-commerce",
+      "version": "0.4.0",
+      "description": "Discovers and wires the versioned Mercado Pago Checkout Pro adapter into Python 3.11+ commerce-agent backends. It preserves seller-owned catalog authority, durable checkout attempts, and a checkout handoff outside the model.",
+      "repository": "https://github.com/mercadopago/mercadopago-plugins-marketplace",
+      "license": "Apache-2.0",
+      "author": "Mercado Pago Developer Experience",
+      "keywords": [
+        "mercadopago",
+        "commerce-agents",
+        "agentic-commerce",
+        "checkout-pro",
+        "orders-api",
+        "python",
+        "payments"
+      ],
+      "runtime": "Claude Code"
+    }
+  ],
   "stats": {
-    "total": 7,
-    "skills": 5,
-    "agents": 0,
-    "commands": 0,
-    "hooks": 2
+    "total": 20,
+    "skills": 10,
+    "agents": 1,
+    "commands": 5,
+    "hooks": 4
   },
   "components": [
     {
@@ -42,7 +110,9 @@
       ],
       "license": "Apache-2.0",
       "path": "plugins/mercadopago/codex/skills/mp-connect/SKILL.md",
-      "references": []
+      "references": [],
+      "runtime": "Codex",
+      "plugin": "mercadopago"
     },
     {
       "name": "mp-integrate",
@@ -82,7 +152,9 @@
         "references/products.md",
         "references/recommendation-template.md",
         "references/terminology-rules.md"
-      ]
+      ],
+      "runtime": "Codex",
+      "plugin": "mercadopago"
     },
     {
       "name": "mp-review",
@@ -98,7 +170,9 @@
       ],
       "license": "Apache-2.0",
       "path": "plugins/mercadopago/codex/skills/mp-review/SKILL.md",
-      "references": []
+      "references": [],
+      "runtime": "Codex",
+      "plugin": "mercadopago"
     },
     {
       "name": "mp-test-setup",
@@ -114,7 +188,9 @@
       ],
       "license": "Apache-2.0",
       "path": "plugins/mercadopago/codex/skills/mp-test-setup/SKILL.md",
-      "references": []
+      "references": [],
+      "runtime": "Codex",
+      "plugin": "mercadopago"
     },
     {
       "name": "mp-webhooks",
@@ -131,7 +207,9 @@
       ],
       "license": "Apache-2.0",
       "path": "plugins/mercadopago/codex/skills/mp-webhooks/SKILL.md",
-      "references": []
+      "references": [],
+      "runtime": "Codex",
+      "plugin": "mercadopago"
     },
     {
       "name": "validate_mp_credentials",
@@ -140,7 +218,9 @@
       "trigger": "PreToolUse",
       "matcher": "Bash",
       "hook_type": "command",
-      "path": "plugins/mercadopago/codex/hooks/hooks.json"
+      "path": "plugins/mercadopago/codex/hooks/hooks.json",
+      "runtime": "Codex",
+      "plugin": "mercadopago"
     },
     {
       "name": "check_version",
@@ -149,7 +229,258 @@
       "trigger": "UserPromptSubmit",
       "matcher": "",
       "hook_type": "command",
-      "path": "plugins/mercadopago/codex/hooks/hooks.json"
+      "path": "plugins/mercadopago/codex/hooks/hooks.json",
+      "runtime": "Codex",
+      "plugin": "mercadopago"
+    },
+    {
+      "name": "mp-integration-expert",
+      "type": "agent",
+      "description": "Use when implementing, reviewing, or debugging any Mercado Pago payment integration. Routes requests to one of four skills, supports offline scaffolding and local checks, and connects to MCP only immediately before a selected live tool.",
+      "version": "4.3.2",
+      "tags": [
+        "payments",
+        "mercadopago",
+        "checkout",
+        "webhooks",
+        "sdk",
+        "fintech",
+        "qr",
+        "subscriptions",
+        "marketplace",
+        "smartapps"
+      ],
+      "license": "Apache-2.0",
+      "tools": "Read, Grep, Glob, Bash, WebFetch, AskUserQuestion, Write, Edit",
+      "model": "sonnet",
+      "path": "plugins/mercadopago/claude-code/agents/mp-integration-expert.md",
+      "runtime": "Claude Code",
+      "plugin": "mercadopago"
+    },
+    {
+      "name": "mp-integrate",
+      "type": "skill",
+      "description": "Wizard that scaffolds a complete Mercado Pago integration from official and bundled sources, using MCP only for selected account actions or documentation gaps. Use whenever the developer wants to add or migrate a Mercado Pago payment flow.",
+      "version": "4.3.3",
+      "tags": [
+        "mercadopago",
+        "integration",
+        "wizard",
+        "checkout",
+        "bricks",
+        "qr",
+        "point",
+        "subscriptions",
+        "marketplace",
+        "payouts",
+        "smartapps",
+        "orders",
+        "sdk"
+      ],
+      "license": "Apache-2.0",
+      "path": "plugins/mercadopago/claude-code/skills/mp-integrate/SKILL.md",
+      "references": [
+        "references/guides/bricks.md",
+        "references/guides/checkout-api.md",
+        "references/guides/checkout-pro.md",
+        "references/guides/marketplace.md",
+        "references/guides/migrate-to-orders.md",
+        "references/guides/payouts.md",
+        "references/guides/point.md",
+        "references/guides/qr.md",
+        "references/guides/smartapps-feedback.md",
+        "references/guides/smartapps-homologation-requirements.md",
+        "references/guides/smartapps-resources.md",
+        "references/guides/smartapps.md",
+        "references/guides/subscriptions.md",
+        "references/guides/wallet-connect.md",
+        "references/guides/webhooks.md",
+        "references/products.md",
+        "references/recommendation-template.md",
+        "references/terminology-rules.md"
+      ],
+      "runtime": "Claude Code",
+      "plugin": "mercadopago"
+    },
+    {
+      "name": "mp-review",
+      "type": "skill",
+      "description": "Review a Mercado Pago integration with a local cross-cutting security checklist and official MCP quality tools on demand. Use after the integration is in place, or when /mp-review is invoked.",
+      "version": "4.3.2",
+      "tags": [
+        "mercadopago",
+        "review",
+        "quality",
+        "checklist",
+        "security"
+      ],
+      "license": "Apache-2.0",
+      "path": "plugins/mercadopago/claude-code/skills/mp-review/SKILL.md",
+      "references": [],
+      "runtime": "Claude Code",
+      "plugin": "mercadopago"
+    },
+    {
+      "name": "mp-test-setup",
+      "type": "skill",
+      "description": "Create test users and add funds to them for Mercado Pago testing. Wraps create_test_user and add_money_test_user from the MCP. Clarifies that credentials come in APP_USR- (Orders API, Checkout Pro, Point, QR) and TEST- (Checkout API, Bricks, Payments API) formats — both are valid and actively issued.",
+      "version": "4.3.2",
+      "tags": [
+        "mercadopago",
+        "testing",
+        "test-user",
+        "sandbox",
+        "credentials"
+      ],
+      "license": "Apache-2.0",
+      "path": "plugins/mercadopago/claude-code/skills/mp-test-setup/SKILL.md",
+      "references": [],
+      "runtime": "Claude Code",
+      "plugin": "mercadopago"
+    },
+    {
+      "name": "mp-webhooks",
+      "type": "skill",
+      "description": "Configure and validate Mercado Pago webhooks. Wraps the MCP webhook tools (save_webhook, notifications_history) and provides the HMAC-SHA256 signature validation pattern that every receiver must implement. Use when adding, debugging, or hardening notification handling.",
+      "version": "4.3.2",
+      "tags": [
+        "mercadopago",
+        "webhooks",
+        "notifications",
+        "ipn",
+        "hmac",
+        "signature"
+      ],
+      "license": "Apache-2.0",
+      "path": "plugins/mercadopago/claude-code/skills/mp-webhooks/SKILL.md",
+      "references": [],
+      "runtime": "Claude Code",
+      "plugin": "mercadopago"
+    },
+    {
+      "name": "/mp-connect",
+      "type": "command",
+      "description": "Verify or manually trigger Mercado Pago MCP authentication",
+      "argument_hint": "",
+      "allowed_tools": [
+        "Bash"
+      ],
+      "license": "Apache-2.0",
+      "path": "plugins/mercadopago/claude-code/commands/mp-connect.md",
+      "runtime": "Claude Code",
+      "plugin": "mercadopago"
+    },
+    {
+      "name": "/mp-integrate",
+      "type": "command",
+      "description": "Scaffold a Mercado Pago integration via the mp-integrate wizard. Supports Checkout Pro, Checkout API, Bricks, QR, Point, Subscriptions, Marketplace, Wallet Connect, Payouts, and SmartApps. Also migrates legacy Instore QR/Point integrations to the Orders API.",
+      "argument_hint": "[product=...] [country=...] [mode=...] [client=...] [3ds=yes|no] [recurrent=yes|no] [marketplace=yes|no]  |  webhook  |  test-setup  |  migrate",
+      "allowed_tools": [
+        "Read",
+        "Write",
+        "Edit",
+        "Bash",
+        "Grep",
+        "Glob",
+        "AskUserQuestion",
+        "WebFetch"
+      ],
+      "license": "Apache-2.0",
+      "path": "plugins/mercadopago/claude-code/commands/mp-integrate.md",
+      "runtime": "Claude Code",
+      "plugin": "mercadopago"
+    },
+    {
+      "name": "/mp-review",
+      "type": "command",
+      "description": "Review a Mercado Pago integration with a local security checklist and, when requested, the official quality checklist from MCP.",
+      "argument_hint": "[security|webhooks|checkout|qr|subscriptions|marketplace|quality|full]",
+      "allowed_tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Bash",
+        "AskUserQuestion"
+      ],
+      "license": "Apache-2.0",
+      "path": "plugins/mercadopago/claude-code/commands/mp-review.md",
+      "runtime": "Claude Code",
+      "plugin": "mercadopago"
+    },
+    {
+      "name": "/mp-test-cards",
+      "type": "command",
+      "description": "Returns test card numbers for a given country. No MCP authentication required.",
+      "argument_hint": "[country_code]",
+      "allowed_tools": [
+        "Read",
+        "Bash",
+        "AskUserQuestion"
+      ],
+      "license": "Apache-2.0",
+      "path": "plugins/mercadopago/claude-code/commands/mp-test-cards.md",
+      "runtime": "Claude Code",
+      "plugin": "mercadopago"
+    },
+    {
+      "name": "check-version",
+      "type": "hook",
+      "description": "Mercado Pago developer plugin hooks",
+      "trigger": "UserPromptSubmit",
+      "matcher": "",
+      "hook_type": "command",
+      "path": "plugins/mercadopago/claude-code/hooks/hooks.json",
+      "runtime": "Claude Code",
+      "plugin": "mercadopago"
+    },
+    {
+      "name": "validate_mp_credentials",
+      "type": "hook",
+      "description": "Mercado Pago developer plugin hooks",
+      "trigger": "PreToolUse",
+      "matcher": "Bash|Edit|Write|MultiEdit|Read|NotebookEdit",
+      "hook_type": "command",
+      "path": "plugins/mercadopago/claude-code/hooks/hooks.json",
+      "runtime": "Claude Code",
+      "plugin": "mercadopago"
+    },
+    {
+      "name": "mp-commerce-checkout",
+      "type": "skill",
+      "description": "Discover and wire the pinned Mercado Pago Checkout Pro adapter into Python 3.11+ server-side commerce-agent backends. Use when an agent needs a hosted Mercado Pago payment handoff built from a trusted catalog and rendered outside the model.",
+      "version": "0.4.0",
+      "tags": [
+        "mercadopago",
+        "commerce-agents",
+        "agentic-commerce",
+        "checkout-pro",
+        "orders-api",
+        "python"
+      ],
+      "license": "Apache-2.0",
+      "path": "plugins/mercadopago-commerce/claude-code/skills/mp-commerce-checkout/SKILL.md",
+      "references": [],
+      "runtime": "Claude Code",
+      "plugin": "mercadopago-commerce"
+    },
+    {
+      "name": "/mp-commerce",
+      "type": "command",
+      "description": "Discover and wire Mercado Pago Checkout Pro into a Python commerce-agent backend.",
+      "argument_hint": "[analyze|apply]",
+      "allowed_tools": [
+        "Read",
+        "Write",
+        "Edit",
+        "Bash",
+        "Grep",
+        "Glob",
+        "AskUserQuestion"
+      ],
+      "license": "Apache-2.0",
+      "path": "plugins/mercadopago-commerce/claude-code/commands/mp-commerce.md",
+      "runtime": "Claude Code",
+      "plugin": "mercadopago-commerce"
     }
   ]
 }

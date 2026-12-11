@@ -12,12 +12,25 @@ exposes the plugins to the runtimes that support it.
 | Plugin | Runtime | Location |
 |---|---|---|
 | Mercado Pago | Codex | [`plugins/mercadopago/codex`](./plugins/mercadopago/codex) |
+| Mercado Pago | Claude Code | [`plugins/mercadopago/claude-code`](./plugins/mercadopago/claude-code) |
+| Mercado Pago Commerce | Claude Code | [`plugins/mercadopago-commerce/claude-code`](./plugins/mercadopago-commerce/claude-code) |
+
+### Install in Claude Code
+
+Add the marketplace once, then install the plugins your project needs.
+
+```sh
+claude plugin marketplace add mercadopago/mercadopago-plugins-marketplace
+claude plugin install mercadopago@mercadopago-plugins-marketplace
+claude plugin install mercadopago-commerce@mercadopago-plugins-marketplace
+```
 
 ## Repository layout
 
 ```
 mercadopago-plugins-marketplace/
 ├── .agents/plugins/marketplace.json  # Codex marketplace metadata
+├── .claude-plugin/marketplace.json   # Claude Code marketplace metadata
 ├── plugins/
 │   └── <product-id>/<runtime-id>/    # self-contained runtime package
 ├── docs/                             # marketplace documentation

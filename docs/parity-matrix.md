@@ -24,3 +24,14 @@ registra a decisão por capacidade, e não replica formatos de outra plataforma.
 | Slash commands | Entradas `/mp-*` | — | Não aplicar | Codex usa linguagem natural e descrição de skills. |
 | Manifests/variáveis exclusivos | Paths de cache e variáveis de outra plataforma | — | Não aplicar | Seriam incompatíveis e poderiam vazar paths locais. |
 | Smoke tests externos e perfis | Testes privados de aplicação | — | Não aplicar | Explicitamente fora do escopo público. |
+
+## Claude Code no marketplace unificado
+
+Componentes importados de [mercadopago-claude-marketplace em `0c98e911`](https://github.com/mercadopago/mercadopago-claude-marketplace/tree/0c98e911f366b0932ed266cb5e1cb3ec8da0b8da).
+
+| Capacidade | Claude Code | Codex |
+|---|---|---|
+| Integração, webhooks, testes e revisão | Quatro skills e o agente `mp-integration-expert` em `mercadopago` 4.3.3 | Skills do pacote `mercadopago`, com roteamento por `AGENTS.md` |
+| Conexão e cartões de teste | Comandos `mp-connect` e `mp-test-cards` | Skills `mp-connect` e `mp-test-setup` |
+| Comércio agêntico | Plugin `mercadopago-commerce` 0.4.0 com comando, skill e adaptador Python | Sem pacote equivalente no catálogo atual |
+| Instalação e hooks | Catálogo e manifests nativos de Claude Code | Registro e hooks próprios de Codex |
