@@ -1,7 +1,7 @@
 {
   "plugin": {
     "name": "mercadopago",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "Mercado Pago full-product integration toolkit for Codex. AGENTS.md routes to integration, webhooks, test setup, review, migration, and MCP connection flows. Scaffolding works without MCP auth; live docs, credential lookup, and test-user creation require the official Mercado Pago MCP server.",
     "repository": "https://github.com/mercadopago/mercadopago-plugins-marketplace",
     "license": "Apache-2.0",

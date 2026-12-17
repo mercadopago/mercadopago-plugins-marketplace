@@ -40,7 +40,7 @@ chat question” when the question meets the criteria above.
 |-------|---------|--------------------------------|
 | `mp-integrate` | Wizard that scaffolds a complete integration (any product, any SDK, any country). | wants to add, build, scaffold, or implement a Mercado Pago flow. |
 | `mp-webhooks` | Receiver pattern + HMAC-SHA256 validation + webhook registration/diagnosis. | mentions webhooks, IPN, signature, notification, or retries. |
-| `mp-test-setup` | Guide Dashboard test setup and provide official country-specific test data. | mentions test users, test credentials, or test cards. |
+| `mp-test-setup` | Guide Dashboard test setup and link to official test-card documentation by country. | mentions test users, test credentials, or test cards. |
 | `mp-review` | Run the official quality checklist + a fixed security floor. | wants to audit, review, score, or check an existing integration. |
 | `mp-migrate` (`skills/mp-integrate/SKILL-migrate.md`) | Migrate legacy Instore integrations (QR Code and Point) from legacy APIs to the Orders API. | mentions **migrate**, **migrar**, **legacy** or **Instore**, or wants to upgrade an existing QR/Point integration to the Orders API. |
 | `mp-connect` | Check or initiate OAuth access to the Mercado Pago MCP. | asks to connect, authenticate, log in, or verify the Mercado Pago MCP connection. |
@@ -53,9 +53,8 @@ existing Instore (QR/Point) integration, route to `mp-migrate` first, then
 `mp-review` after the migration is applied.
 
 A request only for **test cards** is a direct route to the **Test cards**
-section of `mp-test-setup`: resolve the country and return cards from bundled
-references. Do not ask about an account, app, credentials, or test users; do
-not call MCP unless the bundled country data is genuinely absent.
+section of `mp-test-setup`. Resolve the country and share its official DevSite link.
+Ask only for a missing country. No account setup is needed for a link.
 
 ## Required integration opening — app, credentials, and journey
 

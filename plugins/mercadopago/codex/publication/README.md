@@ -1,6 +1,6 @@
 # OpenAI plugin directory candidate
 
-The [Mercado Pago 1.0.1 candidate ZIP](https://github.com/mercadopago/mercadopago-plugins-marketplace/releases/download/codex-v1.0.1-candidate/mercadopago-codex-1.0.1-candidate.zip)
+The [Mercado Pago 1.0.2 candidate ZIP](https://github.com/mercadopago/mercadopago-plugins-marketplace/releases/download/codex-v1.0.2-candidate/mercadopago-codex-1.0.2-candidate.zip)
 contains the plugin manifest at the root, five skills, local integration
 validators, and the OAuth configuration for the Mercado Pago MCP server.
 The ZIP is a submission artifact. Review and publication happen in the

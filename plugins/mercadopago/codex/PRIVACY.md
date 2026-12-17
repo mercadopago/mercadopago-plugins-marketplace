@@ -5,7 +5,7 @@ Codex. It does not replace the privacy terms of OpenAI or Mercado Pago.
 
 ## Local, offline-capable operations
 
-Static scaffolding, bundled references, test-card lookup, source inspection,
+Static scaffolding, bundled references, test-card documentation links, source inspection,
 deterministic validators, and the local credential hook do not require a Mercado
 Pago MCP connection. They operate in the developer's Codex session and
 project workspace.

@@ -69,9 +69,22 @@ def build_archive(staging):
     return PUBLICATION / f"mercadopago-codex-{version}-candidate.zip", archive.getvalue()
 
 
+def check_card_numbers(member, content):
+    # Card numbers in test guides can use spaces or hyphens between digits.
+    for match in re.finditer(r"(?<![0-9])[0-9](?:[ -]?[0-9]){12,18}(?![0-9])", content):
+        digits = [int(char) for char in match.group() if char.isdigit()]
+        doubled = [digit * 2 for digit in digits[-2::-2]]
+        checksum = sum(digits[::-2]) + sum(n - 9 if n > 9 else n for n in doubled)
+        if checksum % 10 == 0:
+            raise ValueError(f"{member}: possible embedded card number; link to the official test-card page")
+
+
 def test_package(package):
     with tempfile.TemporaryDirectory() as scratch:
         with zipfile.ZipFile(package) as archive:
+            for member in archive.namelist():
+                if Path(member).suffix in {".md", ".mjs", ".json", ".yaml", ".yml", ".txt"}:
+                    check_card_numbers(member, archive.read(member).decode("utf-8"))
             archive.extractall(scratch)
         for suite in sorted((PLUGIN / "scripts").glob("test-*.mjs")):
             test = Path(scratch) / "scripts" / suite.name

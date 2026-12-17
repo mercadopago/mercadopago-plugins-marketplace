@@ -33,7 +33,7 @@ Use `${PLUGIN_ROOT}` for every bundled reference and script. Codex resolves it t
 | `guides/payouts.md` | `${PLUGIN_ROOT}/skills/mp-integrate/references/guides/payouts.md` | product = money-out (current name: Payouts) |
 | `guides/smartapps.md` | `${PLUGIN_ROOT}/skills/mp-integrate/references/guides/smartapps.md` | product = smartapps |
 | `guides/webhooks.md` | `${PLUGIN_ROOT}/skills/mp-integrate/references/guides/webhooks.md` | any product + webhooks |
-| `products.md` | `${PLUGIN_ROOT}/skills/mp-integrate/references/products.md` | test cards per country, API reference |
+| `products.md` | `${PLUGIN_ROOT}/skills/mp-integrate/references/products.md` | test-card documentation by site, API reference |
 
 **Do NOT use MCP before reading all applicable files above.** For live documentation, WebFetch the official `{country_domain}/developers/llms.txt` (tier 1 — see Step 3), falling back to `products.md`.
 
@@ -677,7 +677,7 @@ commercial contract.
 | Tier | Source | Auth | When |
 |------|--------|------|------|
 | 1 | `https://www.{country_domain}/developers/llms.txt` (WebFetch — official, always current) | none | **Always first** — fetch using resolved country domain. If fails (403, timeout), fall to tier 2. |
-| 2 | `${PLUGIN_ROOT}/skills/mp-integrate/references/products.md` (bundled) | none | **Always** — product guides, API reference, code snippets, country-specific test cards. |
+| 2 | `${PLUGIN_ROOT}/skills/mp-integrate/references/products.md` (bundled) | none | **Always** — product guides, API reference, code snippets, links to official test-card documentation by site. |
 | 3 | `search_documentation` | MCP OAuth | Optional fallback, only after the scaffold when the developer explicitly requests live documentation for a detail not covered by tiers 1–2. |
 
 **Country domain for tier 1:**
@@ -860,7 +860,7 @@ Also ensure `.env` is in `.gitignore` (and `.env.example` is **not** ignored).
 
 ## 6. Test
 - Get test credentials and test users via the `mp-test-setup` skill (or run the `mp-test-setup` skill).
-- Test cards for the country: see `references/products.md` (AR/BR/MX/CO/CL) or query MCP for others.
+- Test cards for the country: share the official DevSite link for the site from `references/products.md`. Use the documentation search if the product needs a more specific page.
 - After your first successful test payment → run the `mp-review` skill (**step 6 of 7 — MANDATORY before production**).
 
 ## 7. Docs (country-specific)
