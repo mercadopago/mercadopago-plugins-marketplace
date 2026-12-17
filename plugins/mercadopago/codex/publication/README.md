@@ -1,6 +1,6 @@
 # OpenAI plugin directory candidate
 
-The [Mercado Pago 1.0.1 candidate ZIP](./mercadopago-codex-1.0.1-candidate.zip)
+The [Mercado Pago 1.0.1 candidate ZIP](https://github.com/mercadopago/mercadopago-plugins-marketplace/releases/download/codex-v1.0.1-candidate/mercadopago-codex-1.0.1-candidate.zip)
 contains the plugin manifest at the root, five skills, local integration
 validators, and the OAuth configuration for the Mercado Pago MCP server.
 The ZIP is a submission artifact. Review and publication happen in the
@@ -20,8 +20,11 @@ and compares every byte with the file in this directory. The archive uses
 sorted entries, fixed timestamps and permissions, and uncompressed storage so
 its checksum is independent of the machine's compression library.
 
-The repository gate also runs the Node test suites against a clean extraction
-of the ZIP. To run that check on its own, pass `--test` to the build command.
+To verify a downloaded release, check out its tag, place the downloaded ZIP
+in this directory, and run `build.py --check` before generating a local ZIP.
+
+The repository gate builds the ZIP in memory and runs the Node test suites against a clean extraction
+of that build. To run that check on its own, pass `--test` to the build command.
 
 ## Updating the candidate
 
@@ -32,10 +35,13 @@ of the ZIP. To run that check on its own, pass `--test` to the build command.
    in `overrides/`. For shared instructions with directory-specific sections,
    update the unified diff in `directory.patch`. The build applies it to a
    temporary copy of the sources and fails if its context has changed.
-3. Keep the directory and runtime manifest versions aligned. Rebuild, run
-   `sh scripts/validate_repository.sh`, and commit the sources and matching
-   ZIP together. When changing versions, update the download link above and
-   remove the superseded candidate from this directory.
+3. For a new candidate, align both manifest versions, update the release
+   download link above, and run `sh scripts/validate_repository.sh`.
+   Submit the source changes through a pull request.
+4. From the merged commit, build and check the ZIP using the commands above.
+   Create a GitHub prerelease tagged `codex-v<version>-candidate` at that
+   commit, attach the generated ZIP, and include its SHA-256 in the release
+   notes. Use the attached ZIP for the directory submission.
 
 The directory distribution sends developers to their Mercado Pago Dashboard
 for credential and test-account setup. The repository installation has its
