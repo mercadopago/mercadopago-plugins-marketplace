@@ -15,10 +15,11 @@ if (!fs.existsSync(appRoot) || !fs.statSync(appRoot).isDirectory()) {
 }
 
 const ignored = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.next', '.work']);
-const extensions = new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.html', '.vue', '.svelte', '.astro', '.php', '.ejs', '.hbs', '.env']);
+const extensions = new Set(['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.html', '.vue', '.svelte', '.astro', '.php', '.ejs', '.hbs']);
 const files = [];
 function collect(directory) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    if (entry.name.startsWith('.env') && entry.name !== '.env.example') continue;
     if (entry.isDirectory() && ignored.has(entry.name)) continue;
     const fullPath = path.join(directory, entry.name);
     if (entry.isDirectory()) collect(fullPath);
