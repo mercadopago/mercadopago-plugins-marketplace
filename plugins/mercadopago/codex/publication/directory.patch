@@ -1,0 +1,937 @@
+diff --git a/skills/mp-connect/agents/openai.yaml b/skills/mp-connect/agents/openai.yaml
+--- a/skills/mp-connect/agents/openai.yaml
++++ b/skills/mp-connect/agents/openai.yaml
+@@ -1,7 +1,7 @@
+ interface:
+   display_name: "Mercado Pago — Connect"
+   short_description: "Connect or verify access to the Mercado Pago MCP."
+-  default_prompt: "Connect Mercado Pago for me."
++  default_prompt: "Use $mp-connect to verify my Mercado Pago connection."
+
+ policy:
+   allow_implicit_invocation: true
+@@ -10,6 +10,6 @@
+   tools:
+     - type: "mcp"
+       value: "mercadopago"
+-      description: "Official Mercado Pago MCP server — OAuth authentication and account tools."
++      description: "Official Mercado Pago MCP server — OAuth connection and application listing."
+       transport: "streamable_http"
+       url: "https://mcp.mercadopago.com/mcp"
+diff --git a/skills/mp-integrate/SKILL-migrate.md b/skills/mp-integrate/SKILL-migrate.md
+--- a/skills/mp-integrate/SKILL-migrate.md
++++ b/skills/mp-integrate/SKILL-migrate.md
+@@ -2,8 +2,8 @@
+ name: mp-migrate
+ description: Migrates existing Mercado Pago Instore integrations (QR Code and Point) from legacy APIs to the Orders API. Scans the project, identifies legacy patterns, proposes a diff, and applies changes only after explicit confirmation.
+ license: Apache-2.0
+-copyright: "Copyright (c) 2026 Mercado Pago (MercadoLibre S.R.L.)"
+ metadata:
++  copyright: "Copyright (c) 2026 Mercado Pago (MercadoLibre S.R.L.)"
+   version: "1.0.0"
+   author: "Mercado Pago Developer Experience"
+   category: "development"
+@@ -46,75 +46,11 @@
+
+ The only MCP-backed action in this skill is updating the webhook topic with `save_webhook`. Do not check connection state unless the developer first chooses that action.
+
+-**MCP authentication rules (apply immediately before `save_webhook`):**
+-
+-1. **URL presentation — clickable link only:**
+-   ```
+-   > Abra este link para conectar ao Mercado Pago:
+-   > **[Conectar ao Mercado Pago]({url})**
+-   >
+-   > Use Cmd+Click (Mac) ou Ctrl+Click (Windows/Linux). Não copie e cole a URL em um navegador externo.
+-   ```
+-
+-2. **Retry limit — maximum 2 authenticate attempts total per session:**
+-   - Call `authenticate` → show URL → wait for user to return.
+-   - When the user returns, retry `save_webhook` directly. If it still returns an authentication error, call `authenticate` once more and show the URL again.
+-   - After 2 failed attempts → **stop retrying immediately** and ask via a plain chat question:
+-     ```
+-     header: "Conexão com MCP"
+-     Question: "Houve um problema na autenticação. O que deseja fazer?"
+-     Options:
+-       - "Tentar novamente"
+-       - "Continuar sem MCP (modo limitado — sem credenciais automáticas)"
+-       - "Cancelar"
+-     ```
+-   - "Tentar novamente" → one final attempt only, then offer fallback regardless.
+-   - "Continuar sem MCP" → proceed in offline mode, note limitations inline.
+-   - Never attempt `authenticate` more than 2 times in a session.
+-
+----
+-
+-## Step 0.5 — Resolve country
+-
+-The country determines which domain to use for WebFetch doc lookups. Resolve in this order — stop at the first match:
+-
+-1. read `.mp-integrate-progress.md` in the project root → use `country:` field if present.
+-2. search the project for domain signals: `mercadopago.com.br` → BR, `mercadopago.com.ar` → AR, `mercadopago.com.mx` → MX, `mercadopago.cl` → CL, `mercadopago.com.co` → CO, `mercadopago.com.pe` → PE, `mercadopago.com.uy` → UY.
+-3. If still unresolved → ask via a plain chat question:
+-
+-```
+-a plain chat question:
+-  header: "País"
+-  Question: "Qual é o país da sua integração?"
+-  Options:
+-    - "Brasil (MLB)"
+-    - "Argentina (MLA)"
+-    - "México (MLM)"
+-    - "Colombia (MCO)"
+-    - "Chile (MLC)"
+-    - "Peru (MPE)"
+-    - "Uruguay (MLU)"
+-```
+-
+-Store the resolved country as `{country}` and derive `{country_domain}`:
+-
+-| Country | Domain |
+-|---------|--------|
+-| BR (MLB) | `www.mercadopago.com.br` |
+-| AR (MLA) | `www.mercadopago.com.ar` |
+-| MX (MLM) | `www.mercadopago.com.mx` |
+-| CO (MCO) | `www.mercadopago.com.co` |
+-| CL (MLC) | `www.mercadopago.cl` |
+-| PE (MPE) | `www.mercadopago.com.pe` |
+-| UY (MLU) | `www.mercadopago.com.uy` |
+-
+-Persist to `.mp-integrate-progress.md` if not already there.
+-
+----
++Use the native Mercado Pago OAuth connection in the plugin settings. Let the user complete authorization in the browser. Retry the intended operation once they return. Never ask for a password, access token, authorization code or callback URL.
+
+ ## Step 1 — Scan project for legacy Instore patterns
+
+-Run `search`/`file search` for each pattern:
++Search project source files for each pattern. Exclude secret files and local credentials.
+
+ ```
+ QR Instore:      /mpmobile/instore/qr
+@@ -128,7 +64,7 @@
+ QR cancel (DELETE): app\.delete\|router\.delete
+ ```
+
+-**QR cancel scope:** grep `app.delete` and `router.delete` across ALL files — not just files with legacy QR URLs. A cancel route may be in a different file. When found in the context of a QR integration, include it in the migration scope and **always rewrite it as `app.post` / `router.post`** in the diff. Do NOT preserve `DELETE` as the route method even if the legacy code used it — body is silently discarded by many HTTP clients (browser fetch, nginx, AWS ALB, Cloudflare) on DELETE requests, making `req.body` unreliable. The integrator's own route method is an internal decision; `POST` is always safe.
++**QR cancel scope:** grep `app.delete` and `router.delete` across project source files, including files without legacy QR URLs. A cancel route may be in a different file. When found in the context of a QR integration, include it in the migration scope and **always rewrite it as `app.post` / `router.post`** in the diff. Do NOT preserve `DELETE` as the route method even if the legacy code used it — body is silently discarded by many HTTP clients (browser fetch, nginx, AWS ALB, Cloudflare) on DELETE requests, making `req.body` unreliable. The integrator's own route method is an internal decision; `POST` is always safe.
+
+ For each match, record: `{ file, line, pattern, context_snippet }`.
+
+@@ -461,7 +397,7 @@
+ ## Próximos passos
+
+ Com credenciais de teste (recomendado):
+-  → the `mp-test-setup` skill  para criar usuário de teste
++  → Use mp-test-setup para orientar a criação do usuário de teste no Developer Dashboard
+   → Teste um pagamento com o terminal em modo desenvolvedor
+   → the `mp-review` skill  para validar a integração migrada
+
+@@ -559,12 +495,12 @@
+
+ ### MP Point (PDV + Self Service)
+
+-After showing the warnings below, execute the two automated actions (terminal_id + webhook topic) before listing next steps.
++After showing the warnings below, guide the developer through terminal selection and offer the optional webhook update.
+
+ ```
+ ⚠️  After migration:
+ 1. terminal_id may differ from device_id — validate before first test.
+-   (Plugin will fetch the list automatically — see below.)
++   Configure the ID of the intended test terminal locally.
+ 2. Amounts must be string decimal ("15.00"), not integer (1500).
+ 3. print_on_terminal is now an enum string ("seller_ticket" or "no_ticket").
+ 4. Order ID format changed: UUID → alphanumeric (e.g. ORDTST01KW2N1H...)
+@@ -572,47 +508,19 @@
+ 5. Status renamed: "FINISHED" → "processed", "ERROR" → "failed".
+    New values: "canceled", "expired".
+ 6. Remove x-test-scope header. Add X-Idempotency-Key (UUID) to create/cancel/refund.
+-7. Webhook topic updated automatically — see below.
+-```
+-
+-#### Automated action 1 — Validate terminal_id
+-
+-Check if `.env` exists and has `MP_ACCESS_TOKEN`. If yes, run via `Bash`:
+-
+-```bash
+-node -e "
+-require('dotenv').config();
+-fetch('https://api.mercadopago.com/terminals/v1/list', {
+-  headers: { Authorization: 'Bearer ' + process.env.MP_ACCESS_TOKEN }
+-}).then(r => r.json()).then(d => {
+-  console.log(JSON.stringify((d.data || []).map(t => ({ id: t.id, model: t.device_model })), null, 2));
+-});
+-"
+-```
+-
+-Show the result to the developer and ask:
+-
+-```
+-a plain chat question:
+-  header: "terminal_id"
+-  Question: "Esses são os terminais encontrados na sua conta. Qual é o terminal_id correto para esta integração?"
+-  Options: [list terminal ids from the API response]
+-  + "Nenhum desses — vou configurar manualmente"
+-```
+-
+-If `.env` not found or token missing:
+-```
+-ℹ️  Não encontrei MP_ACCESS_TOKEN no projeto.
+-    Execute manualmente para obter o terminal_id correto:
+-
+-    GET https://api.mercadopago.com/terminals/v1/list
+-    Authorization: Bearer {seu_access_token}
+-
+-    Ou conecte o MCP (`codex mcp login mercadopago`) e rode the migration flow novamente
+-    para que o plugin busque automaticamente.
+-```
+-
+-#### Automated action 2 — Update webhook topic
++7. Confirm whether to update the webhook topic to `orders`.
++```
++
++#### Confirm the terminal ID
++
++Ask the developer to configure `MP_POINT_TERMINAL_ID` locally with the ID of
++their test terminal. If they need to look it up, point them to the official
++Point documentation for `GET /terminals/v1/list`; the developer can complete
++the lookup in their own environment. The plugin does not open secret files,
++load tokens or query the terminals API. Use a placeholder until the developer
++confirms the ID is configured.
++
++#### Optional webhook topic update
+
+ Ask via a plain chat question before any MCP call:
+ ```
+@@ -623,7 +531,7 @@
+     - "Sim, atualizar agora"
+     - "Não, farei manualmente no Developer Dashboard"
+ ```
+-If "Sim" → attempt `save_webhook` directly. If it is unavailable or returns an authentication error, apply Step 0, then retry `save_webhook`. Confirm: *"✅ Webhook topic atualizado para 'orders'."*
++If the developer opts in, confirm the application, environment, callback and topics before using the advertised `save_webhook` schema. Apply Step 0 if authorization is needed. Report success only when the service confirms the update. If the tool is unavailable, give the Developer Dashboard path.
+
+ If "Não" → continue without MCP and show the manual Developer Dashboard path.
+
+@@ -667,7 +575,7 @@
+ Próximos passos:
+
+   Com credenciais de teste (recomendado):
+-  → the `mp-test-setup` skill  para criar usuário de teste
++  → Use mp-test-setup para orientar a criação do usuário de teste no Developer Dashboard
+   → Teste um pagamento com o terminal em modo desenvolvedor
+   → the `mp-review` skill  para validar a integração migrada
+
+diff --git a/skills/mp-integrate/SKILL.md b/skills/mp-integrate/SKILL.md
+--- a/skills/mp-integrate/SKILL.md
++++ b/skills/mp-integrate/SKILL.md
+@@ -1,18 +1,22 @@
+ ---
+ name: mp-integrate
+-description: Wizard that scaffolds a complete Mercado Pago integration from official and bundled sources, using MCP only for selected account actions or documentation gaps. Use whenever the developer wants to add or migrate a Mercado Pago payment flow.
++description: Wizard that scaffolds a complete Mercado Pago integration from official and bundled sources, using MCP only for selected account actions or documentation searches. Use whenever the developer wants to add or migrate a Mercado Pago payment flow.
+ license: Apache-2.0
+-copyright: "Copyright (c) 2026 Mercado Pago (MercadoLibre S.R.L.)"
+ metadata:
++  copyright: "Copyright (c) 2026 Mercado Pago (MercadoLibre S.R.L.)"
+   version: "1.0.0"
+   author: "Mercado Pago Developer Experience"
+   category: "development"
+   tags: "mercadopago, integration, wizard, checkout, bricks, qr, point, subscriptions, marketplace, payouts, smartapps, orders, sdk"
+ ---
+
++Use sample data and placeholders when scaffolding. The developer configures secrets and test-account logins directly in the Mercado Pago Developer Dashboard and a local secret manager. Never retrieve, read, print, write or transmit their actual values. Leave secret files out of project inspection. Use only the tools available to this connection and match names and parameters to the live schema.
++
+ # mp-integrate
+
+ This skill is the single entry point for building a Mercado Pago integration. It collects the minimum context from the developer and assembles a ready-to-paste bundle using curated reference files and, as fallback, the MCP server.
++
++For an explicit request to search documentation with the MCP, run the connected documentation search with the user's query and language, then return the official sources. Use the tool name visible in the connection. If authentication is required, offer native OAuth. This standalone request ends after the lookup. For migration of an existing QR or Point integration, use [the migration guide](./SKILL-migrate.md).
+
+ ## Reference files — read BEFORE generating any code
+
+@@ -40,8 +44,7 @@
+ ---
+
+ ⚠️ **IMPORTANT:** Start at Step 1.a (auto-detect SDK/client/mode). Do not
+-probe MCP state. Import credentials only after the developer explicitly selects
+-that MCP-backed operation.
++probe MCP state. Guide the developer to configure credentials directly in the Dashboard.
+
+ ---
+
+@@ -92,7 +95,7 @@
+
+ If you find `sandbox_init_point` in existing code, flag it as a bug: the redirect will fail silently or land on an error page.
+
+-**Also applies to test users:** test users created via `create_test_user` operate against the production API host using the `APP_USR-` credentials returned for that test-user account. There is no separate test base URL or sandbox toggle. This does **not** make `TEST-` credentials invalid: static test credentials for Checkout API, Bricks, and Payments API may use `TEST-`. Code using `sandbox_init_point` with any credential will not work.
++**Also applies to test users:** test users created in the Developer Dashboard operate against the production API host using the `APP_USR-` credentials returned for that test-user account. There is no separate test base URL or sandbox toggle. This does **not** make `TEST-` credentials invalid: static test credentials for Checkout API, Bricks, and Payments API may use `TEST-`. Code using `sandbox_init_point` with any credential will not work.
+
+ ### LOCK 4 — wizard context must reflect only the questions that will actually be asked
+
+@@ -353,12 +356,8 @@
+    invoke `sudo`, or modify a system runtime. If a prerequisite is missing,
+    offer official installation guidance and wait for confirmation before a
+    dependent operation.
+-2. When `application_id` / the app-exists answer is absent, ask whether the
+-   developer already has an application in Mercado Pago Developer Dashboard.
+-   Wait for the answer. If not, ask whether to create it with the connected
+-   account or manually. Call `create_application` only after the explicit
+-   request to create it with the connected account; otherwise show the
+-   country-specific Developer Dashboard URL once country is known.
++2. Ask whether the developer has an application. If needed, guide them to create it in their country’s Developer Dashboard.
++
+ 3. Show the full seven-step integration journey in the developer's language,
+    with completed steps marked `✓` and exactly one current step marked
+    `← you are here`:
+@@ -368,7 +367,7 @@
+      1.   Create an application in Developer Dashboard
+      2.   Get test credentials (from the {test_tab} tab)
+      3.   Scaffold integration code
+-     4.   Create a test user and add funds
++     4.   Create a test user and configure test balance in the Developer Dashboard
+      5.   Test end-to-end with test cards
+      6.   Run mp-review and the homologation form
+      7.   Switch to production credentials and go live
+@@ -380,20 +379,8 @@
+    present, ask whether the developer has a Mercado Pago developer account. If
+    not, show the country-specific Developer Dashboard URL once country is known
+    and block until the developer confirms the account is ready.
+-5. When `credential_type` is absent, ask how the developer wants to provide
+-   credentials: test credentials manually (recommended), import from their
+-   connected Mercado Pago account, no credentials yet, or production
+-   credentials. Wait for the answer before proceeding.
+-   - Manual test credentials → persist `credential_type: test`; never request
+-     a secret in chat.
+-   - Import → use the on-demand MCP gate immediately before `application_list`
+-     and `get_credentials`; let the developer select an app and only write a
+-     real `.env` after they confirm the destination file.
+-   - No credentials → explain the exact Dashboard path and block until they
+-     confirm they can obtain them. `MP_ACCESS_TOKEN` and `MP_WEBHOOK_SECRET`
+-     stay server-side; only `MP_PUBLIC_KEY` may reach a client.
+-   - Production → require a separate explicit confirmation that real charges
+-     can occur before persisting `credential_type: production`.
++5. Ask whether the developer has configured test credentials themselves. Offer the country-specific Dashboard link. Only record the environment (test or production).
++
+ 6. Persist only the non-secret answers (`application_id`, `credential_type`,
+    `developer_account`, and the app-exists state) immediately, ensure the
+    checkpoint is ignored by Git, then continue to Step 1.
+@@ -468,7 +455,7 @@
+ 6. Default `lang` from country. Skip the lang question.
+ 7. Now — and only now — ask one plain-language question for whatever is still missing, one tool call at a time, in the order defined in Step 1.b. After each answer, **persist it** to `.mp-integrate-progress.md`.
+
+-**Known MCP limitation — country resolution:** The Mercado Pago MCP does not currently expose a tool that returns the developer's `site_id` (neither `application_list` nor `quality_checklist` nor `notifications_history` carry the country in their response). The OAuth access token would let us call `GET https://api.mercadopago.com/users/me` directly, but the token is held by the MCP server and is not exposed to the plugin client. Until MP ships a new MCP tool (e.g. `current_user_info` or a generic `proxy_request`), country resolution is **just**: read `.mp-integrate-progress.md` if it has a country, otherwise ask via a plain chat question and persist. **Do not** waste tokens grepping the repo for country signals (locales, URLs, `currency_id`, `site_id`, app-name heuristics) — they don't pay off, and asking the developer once is cheaper and more reliable.
++**Known MCP limitation — country resolution:** The Mercado Pago MCP does not currently expose a tool that returns the developer's `site_id` (neither `application_list` nor `quality_checklist` nor `notifications_history_diagnostics` carry the country in their response). The OAuth access token would let us call `GET https://api.mercadopago.com/users/me` directly, but the token is held by the MCP server and is not exposed to the plugin client. Until MP ships a new MCP tool (e.g. `current_user_info` or a generic `proxy_request`), country resolution is **just**: read `.mp-integrate-progress.md` if it has a country, otherwise ask via a plain chat question and persist. **Do not** waste tokens grepping the repo for country signals (locales, URLs, `currency_id`, `site_id`, app-name heuristics) — they don't pay off, and asking the developer once is cheaper and more reliable.
+
+ ### Step 1.a.iii — Confirm everything that was auto-resolved (mandatory)
+
+@@ -555,7 +542,7 @@
+
+ Use the Product Matrix below first. If its `mode` cell is fixed for the selected product, use that value and do not connect to MCP.
+
+-Only when the product/mode combination is absent or genuinely ambiguous in the bundled sources, generate the structural scaffold with the mode-sensitive operation marked as a limitation. Do not call `search_documentation` or authenticate before scaffold. The developer may explicitly request a live documentation lookup afterwards. Never run it for `checkout-pro` — LOCK 2 already forbids Orders for that product.
++Only when the product/mode combination is absent or genuinely ambiguous in the bundled sources, generate the structural scaffold with the mode-sensitive operation marked as a limitation. Do not call `search-documentation` or authenticate before scaffold. The developer may explicitly request a live documentation lookup afterwards. Never run it for `checkout-pro` — LOCK 2 already forbids Orders for that product.
+
+ If the fallback docs explicitly confirm a mode, use it for this run. If they do not, do not offer an unverified mode.
+
+@@ -666,7 +653,7 @@
+ Resolve documentation in **tiers**. The official `llms.txt` per country is always fresh — fetch it first when it is accessible. Fall back gracefully if unreachable.
+
+ **MCP is never a prerequisite for structural scaffold.** Do not call
+-`authenticate`, `application_list`, `search_documentation`, or any other MCP
++`application_list`, `search-documentation`, or any other MCP
+ tool before generating a safe scaffold. A failed WebFetch or unavailable MCP
+ must not stop Checkout Pro, Checkout API, Bricks, Point, QR, Subscriptions,
+ Marketplace, Wallet Connect, Payouts, or SmartApps from receiving the structure
+@@ -676,9 +663,9 @@
+
+ | Tier | Source | Auth | When |
+ |------|--------|------|------|
+-| 1 | `https://www.{country_domain}/developers/llms.txt` (WebFetch — official, always current) | none | **Always first** — fetch using resolved country domain. If fails (403, timeout), fall to tier 2. |
++| 1 | `https://{country_domain}/developers/llms.txt` (WebFetch — official, always current) | none | **Always first** — fetch using resolved country domain. If fails (403, timeout), fall to tier 2. |
+ | 2 | `${PLUGIN_ROOT}/skills/mp-integrate/references/products.md` (bundled) | none | **Always** — product guides, API reference, code snippets, country-specific test cards. |
+-| 3 | `search_documentation` | MCP OAuth | Optional fallback, only after the scaffold when the developer explicitly requests live documentation for a detail not covered by tiers 1–2. |
++| 3 | `search-documentation` | MCP OAuth | Optional fallback, only after the scaffold when the developer explicitly requests live documentation for a detail not covered by tiers 1–2. |
+
+ **Country domain for tier 1:**
+
+@@ -697,24 +684,19 @@
+ **If tier 1 fetch fails:** silently fall to tier 2 (`references/products.md`). Do NOT show an error or retry.
+
+ **When tier 3 is explicitly requested after scaffold:** attempt
+-`search_documentation` directly. If it is unavailable or returns an
++`search-documentation` directly. If it is unavailable or returns an
+ authentication error, do not authenticate automatically and do not block the
+-scaffold. State the unavailable detail and offer `codex mcp login mercadopago`
++scaffold. State the unavailable detail and offer the native Mercado Pago connection in plugin settings
+ only when the developer chooses to retrieve live documentation. Do not call
+ `application_list` as a probe.
+
+-### MCP-only account and live-state operations
+-
+-The following operations must return `BLOCKED: Mercado Pago MCP login required
+-— run codex mcp login mercadopago` when MCP is unavailable: application or
+-credential lookup; test-user creation or funding; webhook registration or
+-delivery lookup; creation or lookup of real Mercado Pago resources; commercial
+-OAuth, Wallet Connect enablement, SmartApps private-kit access, or financial
+-operations. They are never part of structural scaffold.
++### Account operations
++
++For an account operation with no authorized connection, report `BLOCKED: Mercado Pago MCP login required` and offer the native connection. Set up credentials and test accounts in the Developer Dashboard.
+
+ ### Tier 3 — MCP query templates (fallback)
+
+-Build 1–3 targeted queries and call `search_documentation` with each. Use `language` from the resolved doc language.
++Build 1–3 targeted queries and call `search-documentation` with each. Use `language` from the resolved doc language.
+
+ **Query templates** (use the most specific 1–3 for the chosen product/mode/sdk):
+
+@@ -736,7 +718,7 @@
+
+ ### When MCP returns documentation but no code snippet (honest fallback)
+
+-If `search_documentation` returns a result that contains **only overview or landing prose** (no code blocks), do NOT fabricate code. Output exactly:
++If `search-documentation` returns a result that contains **only overview or landing prose** (no code blocks), do NOT fabricate code. Output exactly:
+
+ > **No verified snippet available** for {product} / {country} / {sdk}.
+ > The MCP returned documentation for this combination but no code snippet. Review the guide manually: `https://{DOMAIN}/developers/{LANG}/docs/{product-slug}/overview`
+@@ -794,9 +776,9 @@
+ - For **testing**: click the **{test_tab}** to get test credentials.
+ - For **production**: use the credentials in the **{prod_tab}** tab.
+
+-Credentials come in two valid prefixes: **`APP_USR-`** (Orders API, Checkout Pro, Point, QR; also test-user credentials from `create_test_user`) and **`TEST-`** (Checkout API, Bricks, Payments API). Both are valid and actively issued — never tell a developer to change their prefix. What matters is which tab they come from: {test_tab} = test, {prod_tab} = production.
+-
+-Create `.env` from the template below (**never commit `.env`**):
++Credentials come in two valid prefixes: **`APP_USR-`** (Orders API, Checkout Pro, Point, QR; also test-user credentials from the Dashboard) and **`TEST-`** (Checkout API, Bricks, Payments API). Both are valid and actively issued — never tell a developer to change their prefix. What matters is which tab they come from: {test_tab} = test, {prod_tab} = production.
++
++Have the developer populate their local configuration outside the conversation from the template below (**never commit `.env`**):
+
+ ```
+ MP_ACCESS_TOKEN=APP_USR-...   # server-side, keep secret
+@@ -859,7 +841,7 @@
+ > Webhook validation is handled by the `mp-webhooks` skill — invoke it next, or run the `mp-webhooks` skill to scaffold the receiver with HMAC validation.
+
+ ## 6. Test
+-- Get test credentials and test users via the `mp-test-setup` skill (or run the `mp-test-setup` skill).
++- Configure test credentials and users in the Developer Dashboard. The `mp-test-setup` skill provides country-specific guidance.
+ - Test cards for the country: see `references/products.md` (AR/BR/MX/CO/CL) or query MCP for others.
+ - After your first successful test payment → run the `mp-review` skill (**step 6 of 7 — MANDATORY before production**).
+
+@@ -1112,7 +1094,8 @@
+       ```
+
+    7. Report `✓ {cta_file}:{cta_line_or_region} → {checkout_screen_destination_or_preference_route}`. There is no successful “CTA not linked” outcome for Checkout Pro or Checkout API.
+-4. **Create `.env.example`** — write the template vars (MP_ACCESS_TOKEN, MP_PUBLIC_KEY, MP_WEBHOOK_SECRET, APP_URL) to `.env.example`. Only create `.env` with real values if the developer explicitly selected credential import and `get_credentials` succeeded; do not overwrite an existing `.env` without confirmation. Otherwise, never create `.env` — the developer must fill in their own credentials.
++4. Write only a placeholder .env.example. The developer fills in secrets outside this workflow.
++
+ 5. **Update `.gitignore`** — add `.env`, `.env.*.local`, `.mp-integrate-progress.md` if not already present.
+ 5.5. **Delete `.mp-integrate-progress.md` after successful scaffolding** — this file is only a crash/cancel resume checkpoint. Remove it before running the final product validator and before printing a success summary. Keep it only when the run is canceled, blocked, or failed. Never leave a completed integration with this file present.
+ 6. After all writes, print the product-specific summary. Both successful outcomes must include a wired CTA:
+@@ -1124,7 +1107,7 @@
+ ✓ {checkout_screen_file} — separate checkout screen created
+ ✓ MP_PUBLIC_KEY — loaded through {detected_config_strategy}; no HTML placeholder
+ ✓ {cta_file}:{line} {cta_selector} → {checkout_screen_destination} → {checkout_screen_file}
+-✓ .env.example — created (fill in your credentials)
++✓ .env.example — created with placeholders (configure real values separately)
+ ✓ .gitignore — updated
+ ```
+
+@@ -1133,14 +1116,14 @@
+ ✓ npm install mercadopago — OK
+ ✓ {server_file} — preference route added
+ ✓ {cta_file}:{line} — Pay with Mercado Pago button → {preference_route}
+-✓ .env.example — created (fill in your credentials)
++✓ .env.example — created with placeholders (configure real values separately)
+ ✓ .gitignore — updated
+ ```
+
+ **Scaffold guardrails:**
+ - Never write to files outside the current working directory.
+-- **If credentials were fetched via `get_credentials`:** do not overwrite the confirmed `.env`; only create `.env.example` with placeholders.
+-- **If credentials were not imported:** create `.env.example` with `APP_USR-...` placeholders. Never create `.env` here.
++- Only write a placeholder configuration template.
++
+ - If a target file exists and the developer said "write all", inject code rather than overwrite — show a `+diff`-style preview of what changed.
+ - If any write fails, report the exact error and stop; do not continue to the next file.
+ - **No HTML credential injection:** Do not generate `%MP_PUBLIC_KEY%`, `.replace(...)`, template-token substitution, or an inline hard-coded public key. Use the detected framework's public configuration convention, or a no-store JSON runtime-config endpoint for vanilla/server applications.
+@@ -1152,11 +1135,7 @@
+ Always close with:
+
+ 1. **Run the `mp-webhooks` skill** to add the webhook receiver (HMAC validation included).
+-2. **Run the `mp-test-setup` skill** to create a test user and load funds.
+-2.5. **For Orders API products (checkout-api / qr / point — ALL countries):** Ask via a plain chat question before listing next steps:
+-   - Question: *"Orders API requires a test buyer user to process payments. Do you want me to create one now?"*
+-   - Options: `"Yes, create test user now"` → invoke `mp-test-setup` skill inline; `"No, I'll do it later"` → show reminder: *"⚠️ Run the `mp-test-setup` skill before testing — Orders API returns 422 without a test user."*
+-   - Note: Card Payment and Payment Bricks use Payments API and do not require the Orders buyer flow. Wallet still needs a buyer logged into Mercado Pago; Status Screen needs an existing payment ID.
++2. Use mp-test-setup to guide the developer through test-user setup in the Dashboard.
+
+ 3. **Run the `mp-review` skill — MANDATORY before going to production.** This is **step 6 of 7** in your integration journey. The auto-checker validates your integration automatically after the first payment. Do **not** switch to production credentials (step 7) until the `mp-review` skill passes.
+
+@@ -1257,6 +1236,6 @@
+ ## What this skill does NOT do
+
+ - It does **not** validate webhooks. Use the `mp-webhooks` skill (or the `mp-webhooks` skill).
+-- It does **not** create test users. Use the `mp-test-setup` skill (or the `mp-test-setup` skill).
++- For test-account setup, use `mp-test-setup` for Developer Dashboard guidance.
+ - It does **not** evaluate integration quality. Use the `mp-review` skill (or the `mp-review` skill).
+-- It does **not** invent code from memory. Snippets come from the WebFetched official `llms.txt` per country (tier 1), `references/products.md` (tier 2), or MCP `search_documentation` (tier 3 fallback). Never from training-data memory alone.
++- It does **not** invent code from memory. Snippets come from the WebFetched official `llms.txt` per country (tier 1), `references/products.md` (tier 2), or MCP `search-documentation` (tier 3 fallback). Never from training-data memory alone.
+diff --git a/skills/mp-integrate/agents/openai.yaml b/skills/mp-integrate/agents/openai.yaml
+--- a/skills/mp-integrate/agents/openai.yaml
++++ b/skills/mp-integrate/agents/openai.yaml
+@@ -1,7 +1,7 @@
+ interface:
+   display_name: "Mercado Pago — Integrate"
+-  short_description: "Wizard that scaffolds a complete Mercado Pago integration for any product."
+-  default_prompt: "Help me add a Mercado Pago integration to this project."
++  short_description: "Build Mercado Pago integrations with official guides."
++  default_prompt: "Use $mp-integrate to help me add Mercado Pago to this project."
+
+ policy:
+   allow_implicit_invocation: true
+@@ -10,6 +10,6 @@
+   tools:
+     - type: "mcp"
+       value: "mercadopago"
+-      description: "Official Mercado Pago MCP server — live docs, snippets, test users, quality checklist."
++      description: "Official Mercado Pago MCP server — official developer documentation."
+       transport: "streamable_http"
+       url: "https://mcp.mercadopago.com/mcp"
+diff --git a/skills/mp-integrate/references/guides/checkout-api.md b/skills/mp-integrate/references/guides/checkout-api.md
+--- a/skills/mp-integrate/references/guides/checkout-api.md
++++ b/skills/mp-integrate/references/guides/checkout-api.md
+@@ -1,5 +1,5 @@
+ # Guide: Checkout API (Checkout Transparente in Brazil)
+-# Updated: 2026-08-17 | API source: Mercado Pago MCP (search_documentation)
++# Updated: 2026-08-17 | API source: Mercado Pago MCP (search-documentation)
+ #
+ # TRAP TO AVOID FIRST:
+ #   Always use Orders API (POST /v1/orders) for card payments in ALL 7 countries.
+@@ -438,10 +438,10 @@
+
+ ## ⛔ Blocker — Orders API requires a test user buyer
+
+-The Orders API (`/v1/orders`) does **not** accept arbitrary emails. The payer must be an actual Mercado Pago test user created via the MCP tool.
++The Orders API (`/v1/orders`) does **not** accept arbitrary emails. The payer must be an actual Mercado Pago test user created in the Developer Dashboard.
+
+ **Before testing, you MUST:**
+-1. Run the `mp-test-setup` skill to create a buyer test user
++1. Create a buyer test user in the Developer Dashboard. The `mp-test-setup` skill can guide you.
+ 2. Use the test user's email in the `payer.email` field
+ 3. Log in at the checkout page with that test user's email + password
+
+@@ -453,7 +453,7 @@
+
+ ## Pre-production checklist
+
+-- [ ] **Test user created** via the `mp-test-setup` skill (blocker for Orders API)
++- [ ] **Test buyer created** in the Developer Dashboard (blocker for Orders API)
+ - [ ] `payer.email` is the test buyer's email, never your own account's (avoids error 4390)
+ - [ ] `X-Idempotency-Key` on every creation request
+ - [ ] Orders API (`/v1/orders`) used for all countries — no Payments API branch
+diff --git a/skills/mp-integrate/references/guides/checkout-pro.md b/skills/mp-integrate/references/guides/checkout-pro.md
+--- a/skills/mp-integrate/references/guides/checkout-pro.md
++++ b/skills/mp-integrate/references/guides/checkout-pro.md
+@@ -1,5 +1,5 @@
+ # Guide: Checkout Pro
+-# Updated: 2026-06-22 | Source: Mercado Pago MCP (search_documentation)
++# Updated: 2026-06-22 | Source: Mercado Pago MCP (search-documentation)
+ #
+ # TRAP TO AVOID FIRST: Never use sandbox_init_point — use init_point always.
+ # Checkout Pro uses Preferences API (/checkout/preferences), NOT Orders API.
+diff --git a/skills/mp-integrate/references/guides/migrate-to-orders.md b/skills/mp-integrate/references/guides/migrate-to-orders.md
+--- a/skills/mp-integrate/references/guides/migrate-to-orders.md
++++ b/skills/mp-integrate/references/guides/migrate-to-orders.md
+@@ -163,7 +163,7 @@
+
+ | Before | After | Notes |
+ |--------|-------|-------|
+-| `{deviceId}` in URL path | `config.point.terminal_id` in body | use `GET /terminals/v1/list` to get ID |
++| `{deviceId}` in URL path | `config.point.terminal_id` in body | developer can look up the ID using `GET /terminals/v1/list` in their own environment |
+ | `amount` (integer, centavos) | `transactions.payments[].amount` (string decimal) | `"15.00"` not `1500` |
+ | `description` / `title` (if present) | `description` at root level | **`title` is NOT a valid field** — the Orders API rejects it with `unsupported_properties`. Always use `description`. |
+ | `additional_info.external_reference` | `external_reference` at root | moved + **required** |
+diff --git a/skills/mp-integrate/references/guides/webhooks.md b/skills/mp-integrate/references/guides/webhooks.md
+--- a/skills/mp-integrate/references/guides/webhooks.md
++++ b/skills/mp-integrate/references/guides/webhooks.md
+@@ -1,5 +1,5 @@
+ # Guide: Webhooks
+-# Updated: 2026-06-22 | Source: Mercado Pago MCP (search_documentation)
++# Updated: 2026-06-22 | Source: Mercado Pago MCP (search-documentation)
+ #
+ # TRAP TO AVOID FIRST:
+ #   Validate x-signature BEFORE doing anything with the payload.
+@@ -106,14 +106,14 @@
+
+ # Register webhook URL (requires MCP auth)
+ # save_webhook(
+-#   callback="https://xxxx.ngrok.io/webhooks/mp",
++#   callback_sandbox="https://xxxx.ngrok.io/webhooks/mp",
+ #   topics=["payment", "merchant_order"]
+ # )
+
+ # Simulate a notification
+ # Trigger a real test payment instead:
+-# mp-test-setup → create test user
+-# make a payment → webhook fires → check delivery with notifications_history
++# Create a test user in the Developer Dashboard. Use mp-test-setup for guidance.
++# make a payment → webhook fires → check delivery with notifications_history_diagnostics
+ ```
+
+ ---
+@@ -148,4 +148,4 @@
+ - [ ] `x-signature` validated with HMAC-SHA256
+ - [ ] Responds `200` before processing
+ - [ ] Idempotent handler (dedup on `data.id + type`)
+-- [ ] Tested by triggering a real test payment and confirming delivery via `notifications_history`
++- [ ] Tested by triggering a real test payment and confirming delivery via `notifications_history_diagnostics`
+diff --git a/skills/mp-integrate/references/products.md b/skills/mp-integrate/references/products.md
+--- a/skills/mp-integrate/references/products.md
++++ b/skills/mp-integrate/references/products.md
+@@ -3,7 +3,7 @@
+ # Source: Official Mercado Pago developer documentation
+ #
+ # This file is tier-2 in the documentation hierarchy:
+-#   (1) WebFetch official llms.txt per country → (2) this file → (3) MCP search_documentation
++#   (1) WebFetch official llms.txt per country → (2) this file → (3) MCP search-documentation
+ #
+ # Contains: product descriptions, when to use each, best practices, key payload fields,
+ # SDK component map, and test card data per country.
+@@ -119,7 +119,7 @@
+ - Card tokens are single-use and expire in 7 days
+ - `installments` is required even for 1 in Argentina (MLA)
+ - For 3DS: set `binary_mode: false` on the payment to allow `pending` status (3DS challenge)
+-- Brazil queries: use "checkout transparente orders node brazil" in MCP `search_documentation`
++- Brazil queries: use "checkout transparente orders node brazil" in MCP `search-documentation`
+
+ **Docs:** https://www.mercadopago.com.{country}/developers/en/docs/checkout-api/landing
+
+@@ -462,7 +462,7 @@
+
+ ### Chile (MLC)
+
+-> Official page blocks automated fetch — numbers below are from a prior known version. Verify at https://www.mercadopago.cl/developers/en/docs/your-integrations/test/cards or use MCP `search_documentation("test cards chile")`.
++> Official page blocks automated fetch — numbers below are from a prior known version. Verify at https://www.mercadopago.cl/developers/en/docs/your-integrations/test/cards or use MCP `search-documentation("test cards chile")`.
+
+ | Type | Brand | Number |
+ |------|-------|--------|
+diff --git a/skills/mp-integrate/references/recommendation-template.md b/skills/mp-integrate/references/recommendation-template.md
+--- a/skills/mp-integrate/references/recommendation-template.md
++++ b/skills/mp-integrate/references/recommendation-template.md
+@@ -96,10 +96,10 @@
+ ## 6. Test
+
+ {if product has test flow:}
+-1. Create a test user: run the `mp-test-setup` skill
+-2. Load funds for the test buyer
++1. Create a test buyer in the Developer Dashboard. Use `mp-test-setup` for guidance.
++2. Configure the test buyer’s balance in the Developer Dashboard.
+ 3. Test cards for {country}: see above in section 4
+-4. Trigger a real test payment → webhook fires automatically. Use `notifications_history` to confirm delivery.
++4. Trigger a real test payment → webhook fires automatically. Use `notifications_history_diagnostics` to confirm delivery.
+
+ {else:}
+ > Use test credentials (from {test_tab}) for all testing. No separate test user needed for {product}.
+@@ -122,11 +122,11 @@
+ ## 9. Next steps
+
+ 1. **the `mp-webhooks` skill** — add HMAC-validated webhook receiver
+-2. **the `mp-test-setup` skill** — create test user + load funds
++2. **the `mp-test-setup` skill** — guide test-user and test-balance setup in the Developer Dashboard
+ 3. **the `mp-review` skill** — run the official quality checklist before switching to production credentials
+
+ {if mcp_not_connected:}
+-> ℹ️ MCP not connected — bundle generated from bundled references. Run `codex mcp login mercadopago` for live docs and API actions.
++> ℹ️ MCP not connected — bundle generated from bundled references. Connect Mercado Pago in the plugin settings to use available MCP tools.
+ ````
+
+ ---
+@@ -142,11 +142,10 @@
+ - If `credential_type=production`: show ⚠️ warning block at the top of section 2.
+ - If `credential_type=test`: no warning.
+ - If `credential_type=unknown`: add reminder to use test credentials.
+-- **If credentials were fetched via `get_credentials` (State A):** use the real `APP_USR-...` / `TEST-...` values in the `.env` block — NOT placeholders. Add note: "Credentials from app **{app_name}** — copy this block to your `.env`."
+-- **If credentials were NOT fetched (State B):** use `APP_USR-...` placeholders and instruct where to get them.
++- Use placeholders in the configuration template. The developer fills in their local secrets outside the plugin.
+
+ ### Section 3 — Server code
+-- Snippet must come from `references/guides/{product}.md` or MCP `search_documentation`.
++- Snippet must come from `references/guides/{product}.md` or MCP `search-documentation`.
+ - Never reconstruct from memory.
+ - Include `X-Idempotency-Key` when the official endpoint documents/supports it. For Subscriptions, the current API reference documents `Authorization` but not that header; use a unique persisted `external_reference` plus application-level duplicate-submit protection and do not claim unsupported idempotency semantics.
+ - Always include `external_reference`.
+diff --git a/skills/mp-integrate/references/terminology-rules.md b/skills/mp-integrate/references/terminology-rules.md
+--- a/skills/mp-integrate/references/terminology-rules.md
++++ b/skills/mp-integrate/references/terminology-rules.md
+@@ -12,8 +12,8 @@
+ | Type | What it is | Where it comes from | Where it goes |
+ |---|---|---|---|
+ | **App test credentials** | `MP_ACCESS_TOKEN` + `MP_PUBLIC_KEY` for your app | DevPanel → your app → {test_tab} tab | Your `.env` file — used in backend to create orders/payments |
+-| **Test user login** | email + password of the simulated buyer/seller | Returned by `create_test_user` MCP tool | Used to **log in at the checkout page** during a test purchase — NEVER in `.env` |
+-| **Test user API credentials** | `APP_USR-` credentials of the test user account | Returned by `create_test_user` | Only needed for marketplace/OAuth flows where you act AS the test user — NOT the general MP_ACCESS_TOKEN |
++| **Test user login** | email + password of the simulated buyer/seller | Developer Dashboard | Used to **log in at the checkout page** during a test purchase — NEVER in `.env` |
++| **Test user API credentials** | `APP_USR-` credentials of the test user account | Developer Dashboard | Only needed for marketplace/OAuth flows where you act AS the test user — NOT the general MP_ACCESS_TOKEN |
+
+ **The most common error:** after creating a test user, the developer puts the test user's nickname, email, or password in the `MP_ACCESS_TOKEN` field. Never do this. `MP_ACCESS_TOKEN` always comes from DevPanel → your app → {test_tab} tab.
+
+@@ -23,7 +23,7 @@
+
+ | ❌ Never say / use | ✅ Always say / use | Why |
+ |---|---|---|
+-| Telling dev to change prefix | Use whichever prefix the app issues — both are valid. `get_credentials` returns the correct one. |
++| Telling dev to change prefix | Use whichever prefix the app issues — both are valid. Use the Dashboard value. |
+ | "legacy credentials" or "obsolete format" | "test credentials (from {test_tab})" | There is no sandbox. The difference is which DevPanel tab they come from. |
+ | "sandbox environment" | "test run with test-user credentials" | Mercado Pago has no sandbox. Everything runs against the production API. |
+ | "production vs sandbox API URL" | "same API URL, different credentials" | The base URL is always `https://api.mercadopago.com`. |
+@@ -32,7 +32,7 @@
+ - `APP_USR-` → Orders API, Checkout Pro, Point, QR Code
+ - `TEST-` → Checkout API / Payments API, Checkout Bricks, legacy
+
+-Both are valid. Never tell a developer to change prefix. `get_credentials` returns the correct format.
++Both are valid. Never tell a developer to change prefix. The Dashboard identifies the environment.
+
+ **Credential tabs by language:**
+ - Spanish → `Prueba` (test) · `Producción` (production)
+diff --git a/skills/mp-review/SKILL.md b/skills/mp-review/SKILL.md
+--- a/skills/mp-review/SKILL.md
++++ b/skills/mp-review/SKILL.md
+@@ -2,13 +2,15 @@
+ name: mp-review
+ description: Review a Mercado Pago integration with a local cross-cutting security checklist and official MCP quality tools on demand. Use after the integration is in place, or when the `mp-review` skill is invoked.
+ license: Apache-2.0
+-copyright: "Copyright (c) 2026 Mercado Pago (MercadoLibre S.R.L.)"
+ metadata:
++  copyright: "Copyright (c) 2026 Mercado Pago (MercadoLibre S.R.L.)"
+   version: "1.0.0"
+   author: "Mercado Pago Developer Experience"
+   category: "development"
+   tags: "mercadopago, review, quality, checklist, security"
+ ---
++
++Use sample data and placeholders when scaffolding. The developer configures secrets and test-account logins directly in the Mercado Pago Developer Dashboard and a local secret manager. Never retrieve, read, print, write or transmit their actual values. Leave secret files out of project inspection. Use only the tools available to this connection and match names and parameters to the live schema.
+
+ # mp-review
+
+@@ -28,19 +30,11 @@
+ | Payment-level quality evaluation | Yes | `quality_evaluation` |
+ | Get or submit homologation form | Yes | `form_homologation` |
+
+-Immediately before an MCP-backed operation:
+-
+-1. Attempt the intended tool directly if callable. Never call `application_list` merely to test the connection.
+-2. If it is unavailable or returns an authentication error, call `authenticate` and show the OAuth link in the developer's language.
+-3. Instruct the developer to Cmd+Click (Mac) or Ctrl+Click (Windows/Linux), without copying the URL into an external browser.
+-4. When the developer returns, retry the intended tool directly. Never request the callback URL.
+-5. After two authentication failures, continue with completed local checks and mark the MCP-backed section as not verified.
+-
+----
++Use the native Mercado Pago OAuth connection in the plugin settings. Let the user complete authorization in the browser. Retry the intended operation once they return. Never ask for a password, access token, authorization code or callback URL.
+
+ ## Step 1 — Discover the integration
+
+-Use `search`/`file search` to find:
++Inspect source files only. For a possible embedded credential, use a scan that returns filenames or line numbers only. Do not emit matching lines, open secret files or reproduce the value in a report. Look for:
+
+ - Files importing `mercadopago` (any SDK).
+ - References to `MP_ACCESS_TOKEN` or hardcoded `APP_USR-` / `TEST-` strings.
+@@ -84,14 +78,14 @@
+
+ | # | Check | How to verify |
+ |---|-------|---------------|
+-| 1 | Access token in `process.env` / equivalent — never hardcoded | search for `APP_USR-` / `TEST-` outside `.env*` and test fixtures |
++| 1 | Access token in `process.env` / equivalent — never hardcoded | report potential hardcoded token locations only, excluding secret files and test fixtures |
+ | 2 | `.env` is in `.gitignore`, `.env.example` is **not** | read `.gitignore` |
+ | 3 | Webhook handler validates `x-signature` (HMAC-SHA256) | See `mp-webhooks` skill — search for `x-signature`, `x-request-id`, `createHmac` |
+ | 4 | HTTPS enforced for `back_url` and `notification_url` | search for `http://` in URL building |
+ | 5 | Payment status verified server-side after redirect | Look for a server-side fetch of `/v1/payments/{id}` or `/v1/orders/{id}` after `back_url` |
+ | 6 | Idempotency key sent on payment/order creation | search for `X-Idempotency-Key` or SDK equivalent |
+ | 7 | `external_reference` set on every preference/order | search for `external_reference` |
+-| 8 | Test user credentials not committed to production deploy | Confirm test credentials are loaded from a separate env file or vault |
++| 8 | Test user credentials not committed to production deploy | Inspect deployment configuration references without opening secret files or reading vault values |
+ | 9 | `sandbox_init_point` not used anywhere | search for `sandbox_init_point` — flag any match as a bug; Mercado Pago has no sandbox, the URL is invalid in all environments |
+
+ ---
+@@ -121,12 +115,12 @@
+
+ After quality_evaluation (or if it was skipped), offer the homologation form to the developer:
+
+-> "Before switching to production credentials, complete the official homologation checklist. This certifies your integration and activates it for production."
++> "Before switching to production credentials, complete the official homologation checklist. The form lists the requirements for your integration."
+
+ 1. If the developer accepts the offer, apply Step 0 immediately before calling `form_homologation` with `action="get_form"`, `product_id` (from detected product), `site_id` (from detected country), `lang`, `is_ca` (true for Checkout API / Bricks).
+ 2. Present each step/question to the developer via a plain chat question. Collect answers.
+-3. When all questions are answered, call with `action="submit"` and the collected `form_values`.
+-4. On success: congratulate the developer and confirm the integration is certified.
++3. Summarize the non-secret answers and ask for confirmation before submitting. If confirmed, use the advertised submission schema.
++4. Report the status returned by the service. Describe the integration as certified only if that status explicitly confirms certification.
+
+ If the developer skips: note it in the Implementation Report under "Needs attention": `"Homologation form not submitted — required before production deployment."`.
+
+@@ -220,5 +214,5 @@
+ ## What this skill does NOT do
+
+ - It does **not** generate or scaffold code. Use `mp-integrate`.
+-- It does **not** call APIs that mutate state. `quality_evaluation` is read-only and only suggested.
++- Quality checks are read-only. Submitting the homologation form is optional and requires the developer’s confirmation.
+ - It does **not** invent official quality criteria offline. The fixed security floor is local; official criteria are fetched only when that MCP-backed scope is requested.
+diff --git a/skills/mp-review/agents/openai.yaml b/skills/mp-review/agents/openai.yaml
+--- a/skills/mp-review/agents/openai.yaml
++++ b/skills/mp-review/agents/openai.yaml
+@@ -1,7 +1,7 @@
+ interface:
+   display_name: "Mercado Pago — Review"
+-  short_description: "Audit a Mercado Pago integration against the official quality + security checklist."
+-  default_prompt: "Review my Mercado Pago integration."
++  short_description: "Review integration quality and credential handling."
++  default_prompt: "Use $mp-review to review my Mercado Pago integration."
+
+ policy:
+   allow_implicit_invocation: true
+@@ -10,6 +10,6 @@
+   tools:
+     - type: "mcp"
+       value: "mercadopago"
+-      description: "Official Mercado Pago MCP server — quality_checklist, quality_evaluation, search_documentation."
++      description: "Official Mercado Pago MCP server — quality_checklist, quality_evaluation, search-documentation."
+       transport: "streamable_http"
+       url: "https://mcp.mercadopago.com/mcp"
+diff --git a/skills/mp-test-setup/agents/openai.yaml b/skills/mp-test-setup/agents/openai.yaml
+--- a/skills/mp-test-setup/agents/openai.yaml
++++ b/skills/mp-test-setup/agents/openai.yaml
+@@ -1,7 +1,7 @@
+ interface:
+   display_name: "Mercado Pago — Test Setup"
+-  short_description: "Create test users and load funds for Mercado Pago testing."
+-  default_prompt: "Create a Mercado Pago test user for me."
++  short_description: "Guide test-account setup in the Mercado Pago Dashboard."
++  default_prompt: "Use $mp-test-setup to guide test checkout setup in my country."
+
+ policy:
+   allow_implicit_invocation: true
+@@ -10,6 +10,6 @@
+   tools:
+     - type: "mcp"
+       value: "mercadopago"
+-      description: "Official Mercado Pago MCP server — create_test_user, add_money_test_user, search_documentation."
++      description: "Official Mercado Pago MCP server — documentation lookup."
+       transport: "streamable_http"
+       url: "https://mcp.mercadopago.com/mcp"
+diff --git a/skills/mp-webhooks/SKILL.md b/skills/mp-webhooks/SKILL.md
+--- a/skills/mp-webhooks/SKILL.md
++++ b/skills/mp-webhooks/SKILL.md
+@@ -1,14 +1,16 @@
+ ---
+ name: mp-webhooks
+-description: Configure and validate Mercado Pago webhooks. Wraps the MCP webhook tools (save_webhook, notifications_history) and provides the HMAC-SHA256 signature validation pattern that every receiver must implement. Use when adding, debugging, or hardening notification handling.
++description: Configure and validate Mercado Pago webhooks. Wraps the MCP webhook tools (save_webhook, notifications_history_diagnostics) and provides the HMAC-SHA256 signature validation pattern that every receiver must implement. Use when adding, debugging, or hardening notification handling.
+ license: Apache-2.0
+-copyright: "Copyright (c) 2026 Mercado Pago (MercadoLibre S.R.L.)"
+ metadata:
++  copyright: "Copyright (c) 2026 Mercado Pago (MercadoLibre S.R.L.)"
+   version: "1.0.0"
+   author: "Mercado Pago Developer Experience"
+   category: "development"
+   tags: "mercadopago, webhooks, notifications, ipn, hmac, signature"
+ ---
++
++Use sample data and placeholders when scaffolding. The developer configures secrets and test-account logins directly in the Mercado Pago Developer Dashboard and a local secret manager. Never retrieve, read, print, write or transmit their actual values. Leave secret files out of project inspection. Use only the tools available to this connection and match names and parameters to the live schema.
+
+ # mp-webhooks
+
+@@ -24,18 +26,12 @@
+
+ | Operation | Required MCP tool |
+ |---|---|
+-| Fetch a language-specific signature example | `search_documentation` |
+-| Resolve an unknown or country-specific topic | `search_documentation` |
++| Fetch a language-specific signature example | `search-documentation` |
++| Resolve an unknown or country-specific topic | `search-documentation` |
+ | Register or rotate the callback URL | `save_webhook` |
+-| Confirm or diagnose webhook delivery | `notifications_history` |
++| Confirm or diagnose webhook delivery | `notifications_history_diagnostics` |
+
+-On-demand authentication procedure:
+-
+-1. Attempt the intended tool directly if callable. Do not call `application_list` as a connection probe.
+-2. If it is unavailable or returns an authentication error, call `authenticate`.
+-3. Show the clickable OAuth link in the developer's language and instruct them to Cmd+Click (Mac) or Ctrl+Click (Windows/Linux), without copying the URL into an external browser.
+-4. When the developer returns, retry the intended tool directly. Never ask them to paste a callback URL.
+-5. If MCP tools are not loaded, explain how to enable `plugin:mercadopago:mcp`. Keep any static scaffold/review work available offline.
++Use the native Mercado Pago OAuth connection in the plugin settings. Let the user complete authorization in the browser. Retry the intended operation once they return. Never ask for a password, access token, authorization code or callback URL.
+
+ Show this prerequisites checklist only when the developer selects an MCP-backed action:
+
+@@ -57,10 +53,10 @@
+ | Action | Tool to call | When |
+ |--------|--------------|------|
+ | Configure the webhook URL on the MP application | `save_webhook` | First time setup or rotating the endpoint |
+-| Diagnose delivery failures | `notifications_history` | Investigating missed/failed notifications |
++| Diagnose delivery failures | `notifications_history_diagnostics` | Investigating missed/failed notifications |
+ | Scaffold the receiver code | (no MCP call — render the pattern below) | Adding the receiver to the codebase |
+
+-You may chain them: scaffold the receiver → `save_webhook` → trigger a real test payment → use `notifications_history` to confirm delivery.
++You may chain them: scaffold the receiver, register the confirmed callback with `save_webhook`, then ask the developer to make a payment with their test buyer. Use `notifications_history_diagnostics` to check delivery.
+
+ ---
+
+@@ -114,7 +110,7 @@
+ }
+ ```
+
+-For other languages, apply Step 0 immediately before querying MCP `search_documentation` with:
++For other languages, apply Step 0 immediately before querying MCP `search-documentation` with:
+ - `"webhook signature validation {language}"` (e.g., python, java, php, ruby, go, dotnet).
+
+ ---
+@@ -143,13 +139,12 @@
+
+ ```
+ save_webhook(
+-  callback="https://<production-url>/mp/webhook",
+-  callback_url="https://<your-domain>/mp/webhook",
+-  topics=["payment", "merchant_order", ...]
++  callback_sandbox="<confirmed HTTPS test URL>",
++  topics=["payment"]
+ )
+ ```
+
+-Confirm the response shows the URL and topics correctly registered.
++This example configures a test URL. Confirm the target application, environment, URL and topics before writing. For a specifically requested production update use `callback` with the confirmed production URL. Check that the response reflects the requested configuration.
+
+ ---
+
+@@ -161,19 +156,19 @@
+ 2. The webhook fires automatically when the payment status changes
+ 3. Verify your receiver returned `200` and processed the event idempotently
+
+-Apply Step 0 immediately before using `notifications_history` to confirm delivery:
++Apply Step 0 immediately before using `notifications_history_diagnostics` to confirm delivery:
+ ```
+-notifications_history()
++notifications_history_diagnostics()
+ ```
+
+ ---
+
+ ## Step 6 — Diagnose missed deliveries
+
+-> **Connect on demand:** apply Step 0 immediately before `notifications_history`. Do not call `application_list` first.
++> **Connect on demand:** apply Step 0 immediately before `notifications_history_diagnostics`. Do not call `application_list` first.
+
+ ```
+-notifications_history()
++notifications_history_diagnostics()
+ ```
+
+ Returns delivery metrics and a breakdown of failures (timeouts, non-200 responses, signature mismatches). Use this when notifications are missing in production.
+diff --git a/skills/mp-webhooks/agents/openai.yaml b/skills/mp-webhooks/agents/openai.yaml
+--- a/skills/mp-webhooks/agents/openai.yaml
++++ b/skills/mp-webhooks/agents/openai.yaml
+@@ -1,7 +1,7 @@
+ interface:
+   display_name: "Mercado Pago — Webhooks"
+   short_description: "Configure and validate Mercado Pago webhooks (HMAC-SHA256)."
+-  default_prompt: "Help me set up and validate Mercado Pago webhooks."
++  default_prompt: "Use $mp-webhooks to configure and validate my webhook receiver."
+
+ policy:
+   allow_implicit_invocation: true

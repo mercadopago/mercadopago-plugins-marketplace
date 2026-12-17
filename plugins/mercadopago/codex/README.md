@@ -4,6 +4,11 @@ Mercado Pago full-product integration toolkit for Codex. (v1.0.1)
 
 > **Code scaffolding works without MCP authentication** using bundled references and the official per-country `llms.txt` when it is accessible. MCP is never a prerequisite for scaffold: if a live detail is unavailable, the plugin generates the safe supported structure and labels the limitation rather than inventing it. Credential lookup (`get_credentials`), test-user creation, webhook registration, real-resource operations, and commercial/private-kit access require the authenticated Mercado Pago MCP server — run `codex mcp login mercadopago` only for those selected actions.
 
+## OpenAI directory candidate
+
+Download the versioned ZIP and verify it against this checkout using the
+[package instructions](./publication/README.md).
+
 ## Quick Start
 
 After installing the plugin, connect it to your Mercado Pago account via OAuth — no Access Token required.

@@ -24,6 +24,7 @@ const files = [];
 
 function collect(directory) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    if (entry.name.startsWith('.env') && entry.name !== '.env.example') continue;
     if (entry.isDirectory() && ignored.has(entry.name)) continue;
     const fullPath = path.join(directory, entry.name);
     if (entry.isDirectory()) collect(fullPath);

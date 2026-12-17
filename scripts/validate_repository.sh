@@ -63,5 +63,6 @@ if find . -path '*/tests/smoke' -type d -print -quit | grep -q .; then
 fi
 
 python3 scripts/generate_catalog.py --check
+python3 "$plugin_dir/publication/build.py" --test
 
 echo "Repository validation passed."

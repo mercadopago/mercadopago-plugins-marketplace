@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Reproducible OpenAI directory candidate with OAuth metadata for the Mercado
+  Pago MCP and Dashboard-based credential and test-account guidance.
+
 - Codex parity entry flows for the Mercado Pago application, credential choice,
   complete seven-step integration journey, MCP OAuth connection, and standalone
   test-card lookup.
