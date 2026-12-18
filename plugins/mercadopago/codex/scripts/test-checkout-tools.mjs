@@ -204,7 +204,7 @@ try {
         || !testSetupSource.includes('manage test balance')
         || !testSetupSource.includes('${PLUGIN_ROOT}/skills/mp-integrate/references/products.md')
         || !/Never retrieve, read, print, write or transmit their actual values/i.test(routerSource)) {
-      throw new Error('The directory candidate must use native OAuth, Dashboard account setup, and bundled test-card guidance');
+      throw new Error('The directory candidate must use native OAuth, Dashboard account setup, and site-specific test-card documentation');
     }
     for (const file of markdownFiles) {
       if (/\b(?:get_credentials|create_test_user|add_money_test_user|complete_authentication)\b/.test(fs.readFileSync(file, 'utf8'))) {

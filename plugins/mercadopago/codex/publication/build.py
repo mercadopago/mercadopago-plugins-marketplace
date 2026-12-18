@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild the Codex directory candidate or verify the checked-in ZIP."""
+"""Rebuild the Codex directory candidate or verify a local ZIP."""
 
 import argparse
 import hashlib
@@ -69,9 +69,22 @@ def build_archive(staging):
     return PUBLICATION / f"mercadopago-codex-{version}-candidate.zip", archive.getvalue()
 
 
+def check_card_numbers(member, content):
+    # Card numbers in test guides can use spaces or hyphens between digits.
+    for match in re.finditer(r"(?<![0-9])[0-9](?:[ -]?[0-9]){12,18}(?![0-9])", content):
+        digits = [int(char) for char in match.group() if char.isdigit()]
+        doubled = [digit * 2 for digit in digits[-2::-2]]
+        checksum = sum(digits[::-2]) + sum(n - 9 if n > 9 else n for n in doubled)
+        if checksum % 10 == 0:
+            raise ValueError(f"{member}: possible embedded card number; link to the official test-card page")
+
+
 def test_package(package):
     with tempfile.TemporaryDirectory() as scratch:
         with zipfile.ZipFile(package) as archive:
+            for member in archive.namelist():
+                if Path(member).suffix in {".md", ".mjs", ".json", ".yaml", ".yml", ".txt"}:
+                    check_card_numbers(member, archive.read(member).decode("utf-8"))
             archive.extractall(scratch)
         for suite in sorted((PLUGIN / "scripts").glob("test-*.mjs")):
             test = Path(scratch) / "scripts" / suite.name
@@ -82,20 +95,20 @@ def test_package(package):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="verify the candidate without writing it")
-    parser.add_argument("--test", action="store_true", help="verify the ZIP and run the Node suites on its contents")
+    parser.add_argument("--test", action="store_true", help="build the ZIP in memory and run the Node suites on its contents")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as scratch:
         package, data = build_archive(Path(scratch).resolve())
-    if args.check or args.test:
+    if args.check:
         if not package.is_file() or package.read_bytes() != data:
             raise ValueError(f"{package.name} is missing or stale; run build.py to regenerate it")
-    else:
+    elif not args.test:
         with tempfile.TemporaryDirectory(dir=PUBLICATION) as scratch:
             replacement = Path(scratch) / package.name
             replacement.write_bytes(data)
             os.replace(replacement, package)
     if args.test:
-        test_package(package)
+        test_package(io.BytesIO(data))
     print(f"{hashlib.sha256(data).hexdigest()}  {package.name}")
 
 

@@ -348,7 +348,7 @@ diff --git a/skills/mp-integrate/SKILL.md b/skills/mp-integrate/SKILL.md
  |------|--------|------|------|
 -| 1 | `https://www.{country_domain}/developers/llms.txt` (WebFetch — official, always current) | none | **Always first** — fetch using resolved country domain. If fails (403, timeout), fall to tier 2. |
 +| 1 | `https://{country_domain}/developers/llms.txt` (WebFetch — official, always current) | none | **Always first** — fetch using resolved country domain. If fails (403, timeout), fall to tier 2. |
- | 2 | `${PLUGIN_ROOT}/skills/mp-integrate/references/products.md` (bundled) | none | **Always** — product guides, API reference, code snippets, country-specific test cards. |
+ | 2 | `${PLUGIN_ROOT}/skills/mp-integrate/references/products.md` (bundled) | none | **Always** — product guides, API reference, code snippets, links to official test-card documentation by site. |
 -| 3 | `search_documentation` | MCP OAuth | Optional fallback, only after the scaffold when the developer explicitly requests live documentation for a detail not covered by tiers 1–2. |
 +| 3 | `search-documentation` | MCP OAuth | Optional fallback, only after the scaffold when the developer explicitly requests live documentation for a detail not covered by tiers 1–2. |
 
@@ -413,7 +413,7 @@ diff --git a/skills/mp-integrate/SKILL.md b/skills/mp-integrate/SKILL.md
  ## 6. Test
 -- Get test credentials and test users via the `mp-test-setup` skill (or run the `mp-test-setup` skill).
 +- Configure test credentials and users in the Developer Dashboard. The `mp-test-setup` skill provides country-specific guidance.
- - Test cards for the country: see `references/products.md` (AR/BR/MX/CO/CL) or query MCP for others.
+ - Test cards for the country: share the official DevSite link for the site from `references/products.md`. Use the documentation search if the product needs a more specific page.
  - After your first successful test payment → run the `mp-review` skill (**step 6 of 7 — MANDATORY before production**).
 
 @@ -1112,7 +1094,8 @@
@@ -506,7 +506,7 @@ diff --git a/skills/mp-integrate/references/guides/checkout-api.md b/skills/mp-i
  #
  # TRAP TO AVOID FIRST:
  #   Always use Orders API (POST /v1/orders) for card payments in ALL 7 countries.
-@@ -438,10 +438,10 @@
+@@ -435,10 +435,10 @@
 
  ## ⛔ Blocker — Orders API requires a test user buyer
 
@@ -519,7 +519,7 @@ diff --git a/skills/mp-integrate/references/guides/checkout-api.md b/skills/mp-i
  2. Use the test user's email in the `payer.email` field
  3. Log in at the checkout page with that test user's email + password
 
-@@ -453,7 +453,7 @@
+@@ -450,7 +450,7 @@
 
  ## Pre-production checklist
 
@@ -595,7 +595,7 @@ diff --git a/skills/mp-integrate/references/products.md b/skills/mp-integrate/re
 +#   (1) WebFetch official llms.txt per country → (2) this file → (3) MCP search-documentation
  #
  # Contains: product descriptions, when to use each, best practices, key payload fields,
- # SDK component map, and test card data per country.
+ # SDK component map, and official test-card documentation by site.
 @@ -119,7 +119,7 @@
  - Card tokens are single-use and expire in 7 days
  - `installments` is required even for 1 in Argentina (MLA)
@@ -605,19 +605,10 @@ diff --git a/skills/mp-integrate/references/products.md b/skills/mp-integrate/re
 
  **Docs:** https://www.mercadopago.com.{country}/developers/en/docs/checkout-api/landing
 
-@@ -462,7 +462,7 @@
-
- ### Chile (MLC)
-
--> Official page blocks automated fetch — numbers below are from a prior known version. Verify at https://www.mercadopago.cl/developers/en/docs/your-integrations/test/cards or use MCP `search_documentation("test cards chile")`.
-+> Official page blocks automated fetch — numbers below are from a prior known version. Verify at https://www.mercadopago.cl/developers/en/docs/your-integrations/test/cards or use MCP `search-documentation("test cards chile")`.
-
- | Type | Brand | Number |
- |------|-------|--------|
 diff --git a/skills/mp-integrate/references/recommendation-template.md b/skills/mp-integrate/references/recommendation-template.md
 --- a/skills/mp-integrate/references/recommendation-template.md
 +++ b/skills/mp-integrate/references/recommendation-template.md
-@@ -96,10 +96,10 @@
+@@ -93,10 +93,10 @@
  ## 6. Test
 
  {if product has test flow:}
@@ -631,7 +622,7 @@ diff --git a/skills/mp-integrate/references/recommendation-template.md b/skills/
 
  {else:}
  > Use test credentials (from {test_tab}) for all testing. No separate test user needed for {product}.
-@@ -122,11 +122,11 @@
+@@ -119,11 +119,11 @@
  ## 9. Next steps
 
  1. **the `mp-webhooks` skill** — add HMAC-validated webhook receiver
@@ -645,7 +636,7 @@ diff --git a/skills/mp-integrate/references/recommendation-template.md b/skills/
  ````
 
  ---
-@@ -142,11 +142,10 @@
+@@ -139,11 +139,10 @@
  - If `credential_type=production`: show ⚠️ warning block at the top of section 2.
  - If `credential_type=test`: no warning.
  - If `credential_type=unknown`: add reminder to use test credentials.

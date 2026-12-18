@@ -1,9 +1,9 @@
 {
-  "mcp_servers": {
+  "mcpServers": {
     "mercadopago": {
       "url": "https://mcp.mercadopago.com/mcp",
       "http_headers": {
-        "X-Plugin-Version": "1.0.1",
+        "X-Plugin-Version": "1.0.2",
         "X-Invocation-Context": "router"
       }
     }

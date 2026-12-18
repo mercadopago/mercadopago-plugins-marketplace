@@ -1,6 +1,6 @@
 {
   "name": "mercadopago",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Develop Mercado Pago integrations with product guides, local code validators, webhook guidance and the Mercado Pago MCP server.",
   "author": {
     "name": "Mercado Pago Developer Experience"
@@ -102,7 +102,7 @@
         }
       },
       "publication": {
-        "release_notes": "Directory candidate based on the Mercado Pago Codex plugin 1.0.1. Includes local code validation and remote MCP connection metadata."
+        "release_notes": "Directory candidate based on the Mercado Pago Codex plugin 1.0.2. Includes local code validation and remote MCP connection metadata."
       }
     }
   }

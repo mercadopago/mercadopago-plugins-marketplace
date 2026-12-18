@@ -186,8 +186,7 @@ node server.js
 1. Open `http://localhost:3000`
 2. Click "Pay with Mercado Pago"
 3. Log in with your **test buyer user** (email + password from the `mp-test-setup` skill)
-4. Use a test card (from the `mp-test-setup` skill (test cards for BR)):
-   - Visa `4235 6477 2802 5682` · CVV `123` · Exp `11/30` · Name `APRO` · CPF `12345678909`
+4. Open the official test-card page for the buyer’s country using `mp-test-setup` and follow its instructions.
 5. Complete payment → you'll be redirected to `/success`
 
 ---

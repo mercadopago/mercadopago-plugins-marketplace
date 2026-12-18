@@ -22,8 +22,7 @@ When the developer asks only for test cards (for example, "cartões de teste
 para BR"), do **not** run the readiness pre-check, do not ask about an app or
 credentials, and do not create a test user. Resolve the country from the
 request or `.mp-integrate-progress.md`, then execute **Step 4 — Test cards**
-and return its card table. This is fully offline whenever the bundled reference
-contains the country.
+and share the official page for that site.
 
 ---
 
@@ -60,7 +59,7 @@ in `.mp-integrate-progress.md`:
 
   Re-show question 3 until the developer confirms "Yes, test credentials". **This gate has no Skip option** — do not proceed to Step 2 (test user creation) otherwise.
 
-> Creating or funding a test user requires MCP, but readiness guidance and bundled test cards do not. Connect only if the developer proceeds to an MCP-backed action.
+> Creating or funding a test user requires MCP, but readiness guidance and links to test-card documentation do not. Connect only if the developer proceeds to an MCP-backed action.
 
 ---
 
@@ -83,7 +82,7 @@ Do not probe MCP when this skill starts. Use this procedure immediately before `
 2. If it is unavailable or returns an authentication error, call `authenticate` and show the OAuth link in the developer's language.
 3. Instruct the developer to Cmd+Click (Mac) or Ctrl+Click (Windows/Linux), without copying the URL into an external browser.
 4. When the developer returns, retry the intended tool directly. Call `application_list` only when the actual operation is choosing an app or importing credentials.
-5. Never ask for the callback URL. After two authentication failures, offer to retry, continue with offline guidance/test cards, or cancel the MCP-backed action.
+5. Never ask for the callback URL. After two authentication failures, offer to retry, continue with the official test-card page, or cancel the MCP-backed action.
 
 ---
 
@@ -138,10 +137,17 @@ Country-specific limits apply. If the call fails with a limit error, ask for a s
 
 ## Step 4 — Test cards
 
-For card testing, do **not** invent card numbers.
+Find the integration site in the request or saved project context. If it is
+missing, ask which country the integration is for. Share the matching link
+from **Test cards by site** in `${PLUGIN_ROOT}/skills/mp-integrate/references/products.md`.
+When the product and site have a more specific guide, prefer that link.
 
-1. **First**, read `${PLUGIN_ROOT}/skills/mp-integrate/references/products.md` — it has curated, version-pinned test cards for **AR, BR, MX, CO, CL** (numbers, CVV, expiry, and the `APRO`/`OTHE`/`FUND`/… status-code table). Codex resolves this to the active plugin version. Never search another marketplace or an installation cache. For these five countries, no MCP call is needed.
-2. **Only if the country is not listed there** (e.g. PE, UY), apply Step 0 and fall back to MCP `search_documentation` with `"test cards {country}"` (e.g., `"test cards peru"`).
+If a link is missing, has moved, or the developer needs a product-specific
+page, use the Mercado Pago MCP `search_documentation` tool to find the official
+documentation for that product and country. Return the official DevSite URL.
+If search is unavailable, use the known site link when available and say when
+a more specific page could not be verified. Keep card numbers, security
+codes, expiration dates and sample identity numbers out of replies and scaffolds.
 
 ---
 
@@ -184,7 +190,7 @@ MP_PUBLIC_KEY=APP_USR-...     ← your app's test public key (from DevPanel)
 ### Next steps
 - Use the test user **email + password** to log in at the checkout when making a test purchase.
 - Use your app's **MP_ACCESS_TOKEN** (from DevPanel) in your backend to create orders/payments.
-- For card payments, use the test cards in `references/products.md`.
+- For card payments, follow the official test-card documentation linked for your site.
 - Smoke test with `mp-webhooks` → trigger a real test payment to fire the webhook.
 - Run `mp-review` after a successful test payment.
 ```

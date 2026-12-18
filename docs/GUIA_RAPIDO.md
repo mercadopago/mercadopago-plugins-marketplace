@@ -4,7 +4,7 @@ Guia curto pra instalar, conectar e usar o plugin.
 
 ## O que é
 Um assistente de integração do Mercado Pago dentro do Codex. O `AGENTS.md`
-encaminha o pedido para uma de 5 skills. O scaffold de código e a consulta de
+encaminha o pedido para uma de 5 skills. O scaffold de código e os links oficiais de
 cartões de teste funcionam **sem MCP** (a partir do `llms.txt` oficial por país
 e das referências em `references/`); o servidor MCP é usado para docs ao vivo,
 credenciais, criação de usuário de teste e webhooks.
@@ -46,7 +46,7 @@ Para chamar uma específica, use `@` (ex.: `@mp-integrate`).
 ## Como saber se está funcionando
 Três checagens rápidas, qualquer pessoa consegue:
 1. **Cartões de teste (sem MCP):** peça "me dá os cartões de teste do Brasil" —
-   deve responder com os números na hora, sem pedir conexão com o MCP.
+   deve responder com o link da documentação oficial do Brasil, sem pedir conexão com o MCP.
 2. **Roteamento:** peça algo simples como "adiciona um Checkout Pro" — a skill
    `mp-integrate` deve assumir e começar a perguntar o mínimo necessário.
 3. **Review:** com uma integração no projeto, peça "revisa minha integração" —
@@ -56,7 +56,7 @@ Três checagens rápidas, qualquer pessoa consegue:
 - Sem sandbox: use sempre `init_point`, nunca `sandbox_init_point`.
 - Credenciais de teste e de produção usam o prefixo `APP_USR-` (não existe mais `TEST-`).
 - Tokens sempre em variável de ambiente — nunca no código.
-- Sem MCP conectado, o scaffold de código e os cartões de teste ainda funcionam
+- Sem MCP conectado, o scaffold de código e os links oficiais de cartões de teste ainda funcionam
   (via `llms.txt` + `references/`). Já `mp-review` e a criação de usuário de teste
   (`mp-test-setup`) precisam do MCP e pedem pra conectar.
 
