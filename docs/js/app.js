@@ -16,16 +16,12 @@ async function init() {
   }
 
   // Populate stats
-  const { stats, plugin } = catalog;
+  const { stats } = catalog;
   document.getElementById('stat-total').textContent = stats.total;
   document.getElementById('stat-skills').textContent = stats.skills;
   document.getElementById('stat-agents').textContent = stats.agents;
   document.getElementById('stat-hooks').textContent = stats.hooks;
-
-  // Plugin version in footer
-  if (plugin.version) {
-    document.getElementById('plugin-version').textContent = `v${plugin.version}`;
-  }
+  document.getElementById('stat-commands').textContent = stats.commands;
 
   renderGrid(catalog.components);
   setupFilters();
@@ -81,6 +77,8 @@ function applyFilters() {
     filtered = filtered.filter(c => {
       const haystack = [
         c.name,
+        c.runtime,
+        c.plugin,
         c.description,
         ...(c.tags || []),
       ].join(' ').toLowerCase();

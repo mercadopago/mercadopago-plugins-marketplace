@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate docs/components.json from plugin source files.
 
-Scans skills, agents, commands, and hooks under plugins/mercadopago/codex/
+Scans skills, agents, commands, and hooks in the registered runtime packages
 and produces a single JSON catalog consumed by the static website.
 
 Uses only Python stdlib — no external dependencies.
@@ -14,7 +14,6 @@ import argparse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PLUGIN_DIR = ROOT / "plugins" / "mercadopago" / "codex"
 OUTPUT = ROOT / "docs" / "components.json"
 
 
@@ -117,10 +116,10 @@ def _parse_skill(skill_file: Path) -> dict:
     }
 
 
-def collect_skills() -> list:
-    """Collect top-level skills from plugins/mercadopago/codex/skills/*/SKILL.md."""
+def collect_skills(plugin_dir: Path) -> list:
+    """Collect top-level skills from skills/*/SKILL.md inside the package."""
     components = []
-    skills_dir = PLUGIN_DIR / "skills"
+    skills_dir = plugin_dir / "skills"
     if not skills_dir.exists():
         return components
 
@@ -134,10 +133,10 @@ def collect_skills() -> list:
     return components
 
 
-def collect_agents() -> list:
-    """Collect agents from plugins/mercadopago/codex/agents/*.md."""
+def collect_agents(plugin_dir: Path) -> list:
+    """Collect agents from agents/*.md inside the package."""
     components = []
-    agents_dir = PLUGIN_DIR / "agents"
+    agents_dir = plugin_dir / "agents"
     if not agents_dir.exists():
         return components
 
@@ -160,10 +159,10 @@ def collect_agents() -> list:
     return components
 
 
-def collect_commands() -> list:
-    """Collect commands from plugins/mercadopago/codex/commands/*.md."""
+def collect_commands(plugin_dir: Path) -> list:
+    """Collect commands from commands/*.md inside the package."""
     components = []
-    commands_dir = PLUGIN_DIR / "commands"
+    commands_dir = plugin_dir / "commands"
     if not commands_dir.exists():
         return components
 
@@ -187,10 +186,10 @@ def collect_commands() -> list:
     return components
 
 
-def collect_hooks() -> list:
-    """Collect hooks from plugins/mercadopago/codex/hooks/hooks.json."""
+def collect_hooks(plugin_dir: Path) -> list:
+    """Collect hooks from hooks/hooks.json inside the package."""
     components = []
-    hooks_file = PLUGIN_DIR / "hooks" / "hooks.json"
+    hooks_file = plugin_dir / "hooks" / "hooks.json"
     if not hooks_file.is_file():
         return components
 
@@ -222,9 +221,8 @@ def collect_hooks() -> list:
     return components
 
 
-def load_plugin_meta() -> dict:
-    """Load plugin metadata from .codex-plugin/plugin.json."""
-    meta_file = PLUGIN_DIR / ".codex-plugin" / "plugin.json"
+def load_plugin_meta(meta_file: Path) -> dict:
+    """Load metadata from a native plugin manifest."""
     if not meta_file.is_file():
         return {}
     data = json.loads(meta_file.read_text(encoding="utf-8"))
@@ -241,26 +239,26 @@ def load_plugin_meta() -> dict:
 
 
 def build_catalog() -> dict:
-    skills = collect_skills()
-    agents = collect_agents()
-    commands = collect_commands()
-    hooks = collect_hooks()
+    codex = ROOT / "plugins" / "mercadopago" / "codex"
+    packages = [("Codex", codex, ".codex-plugin")]
+    marketplace = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+    for plugin in marketplace["plugins"]:
+        packages.append(("Claude Code", ROOT / plugin["source"], ".claude-plugin"))
 
-    all_components = agents + skills + commands + hooks
+    components = []
+    plugins = []
+    for runtime, directory, manifest in packages:
+        meta = load_plugin_meta(directory / manifest / "plugin.json")
+        plugins.append({**meta, "runtime": runtime})
+        for collect in (collect_agents, collect_skills, collect_commands, collect_hooks):
+            for item in collect(directory):
+                components.append({**item, "runtime": runtime, "plugin": meta["name"]})
 
-    catalog = {
-        "plugin": load_plugin_meta(),
-        "stats": {
-            "total": len(all_components),
-            "skills": len(skills),
-            "agents": len(agents),
-            "commands": len(commands),
-            "hooks": len(hooks),
-        },
-        "components": all_components,
-    }
-
-    return catalog
+    stats = {kind + "s": sum(item["type"] == kind for item in components)
+             for kind in ("skill", "agent", "command", "hook")}
+    # Keep the original Codex metadata available to consumers of the legacy field.
+    return {"plugin": load_plugin_meta(codex / ".codex-plugin/plugin.json"), "plugins": plugins,
+            "stats": {"total": len(components), **stats}, "components": components}
 
 
 def main():

@@ -24,6 +24,7 @@ function createCard(component) {
       ${version ? `<span class="card-version">${version}</span>` : ''}
     </div>
     <div class="card-name">${escapeHtml(component.name)}</div>
+    <div class="tag">${escapeHtml(component.runtime)} · ${escapeHtml(component.plugin)}</div>
     <div class="card-description">${escapeHtml(component.description)}</div>
     ${tags.length ? `
       <div class="card-tags">
@@ -47,7 +48,7 @@ function createCard(component) {
 function createDetailModal(component) {
   const sourceUrl = `${REPO_URL}/blob/main/${component.path}`;
 
-  let metaRows = '';
+  let metaRows = metaRow('Runtime', component.runtime) + metaRow('Plugin', component.plugin);
 
   if (component.version) {
     metaRows += metaRow('Version', component.version);
