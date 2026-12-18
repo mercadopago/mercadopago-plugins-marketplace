@@ -6,7 +6,7 @@
 #   (1) WebFetch official llms.txt per country → (2) this file → (3) MCP search_documentation
 #
 # Contains: product descriptions, when to use each, best practices, key payload fields,
-# SDK component map, and test card data per country.
+# SDK component map, and official test-card documentation by site.
 
 ---
 
@@ -405,102 +405,21 @@ terminal marketplace.
 
 ---
 
-## Test Cards per Country
+## Test cards by site
 
-All cards: expiry `11/30` | CVV `123` (Amex: `1234`)
-Set cardholder name to a status code to force the outcome:
+Use the official page for the integration site. Share the link with the developer.
 
-| Code | Result |
-|------|--------|
-| `APRO` | Approved |
-| `FUND` | Declined — insufficient funds |
-| `CONT` | Pending |
-| `OTHE` | Declined — general error |
-| `CALL` | Declined — requires authorization |
-| `SECU` | Declined — invalid CVV |
-| `EXPI` | Declined — expired card |
-| `FORM` | Declined — form error |
-| `DUPL` | Rejected — duplicate |
-| `LOCK` | Rejected — card disabled |
+| Site | Test cards |
+|------|------------|
+| MLA | [Argentina](https://www.mercadopago.com.ar/developers/es/docs/your-integrations/test/cards) |
+| MLB | [Brazil](https://www.mercadopago.com.br/developers/pt/docs/your-integrations/test/cards) |
+| MLC | [Chile](https://www.mercadopago.cl/developers/es/docs/your-integrations/test/cards) |
+| MCO | [Colombia](https://www.mercadopago.com.co/developers/es/docs/your-integrations/test/cards) |
+| MLM | [Mexico](https://www.mercadopago.com.mx/developers/es/docs/your-integrations/test/cards) |
+| MPE | [Peru](https://www.mercadopago.com.pe/developers/es/docs/your-integrations/test/cards) |
+| MLU | [Uruguay](https://www.mercadopago.com.uy/developers/es/docs/your-integrations/test/cards) |
 
-### Argentina (MLA)
-
-| Type | Brand | Number | Document |
-|------|-------|--------|----------|
-| Credit | Mastercard | 5031 7557 3453 0604 | DNI 12345678 |
-| Credit | Visa | 4509 9535 6623 3704 | DNI 12345678 |
-| Credit | Amex | 3711 803032 57522 | DNI 12345678 |
-| Debit | Mastercard | 5287 3383 1025 3304 | — |
-| Debit | Visa | 4002 7686 9439 5619 | — |
-
-### Brazil (MLB)
-
-| Type | Brand | Number | Document |
-|------|-------|--------|----------|
-| Credit | Mastercard | 5031 4332 1540 6351 | CPF 12345678909 |
-| Credit | Visa | 4235 6477 2802 5682 | CPF 12345678909 |
-| Credit | Amex | 3753 651535 56885 | CPF 12345678909 |
-| Debit | Elo | 5067 7667 8388 8311 | — |
-
-### Mexico (MLM)
-
-| Type | Brand | Number |
-|------|-------|--------|
-| Credit | Mastercard | 5474 9254 3267 0366 |
-| Credit | Visa | 4075 5957 1648 3764 |
-| Credit | Amex | 3711 803032 57522 |
-| Debit | Mastercard | 5579 0534 6148 2647 |
-| Debit | Visa | 4189 1412 2126 7633 |
-
-### Colombia (MCO)
-
-| Type | Brand | Number | Document |
-|------|-------|--------|----------|
-| Credit | Mastercard | 5254 1336 7440 3564 | 123456789 |
-| Credit | Visa | 4013 5406 8274 6260 | 123456789 |
-| Debit | Visa | 4915 1120 5524 6507 | — |
-
-### Chile (MLC)
-
-> Official page blocks automated fetch — numbers below are from a prior known version. Verify at https://www.mercadopago.cl/developers/en/docs/your-integrations/test/cards or use MCP `search_documentation("test cards chile")`.
-
-| Type | Brand | Number |
-|------|-------|--------|
-| Credit | Mastercard | 5416 7526 0258 2580 |
-| Credit | Visa | 4168 8188 4444 7115 |
-| Credit | Amex | 3757 781744 61804 |
-| Debit | Mastercard | 5241 0198 2664 6950 |
-| Debit | Visa | 4023 6535 2391 4373 |
-
-### Peru (MPE)
-
-| Type | Brand | Number | Document |
-|------|-------|--------|----------|
-| Credit | Mastercard | 5031 7557 3453 0604 | 123456789 |
-| Credit | Visa | 4009 1753 3280 6176 | 123456789 |
-| Credit | Amex | 3711 803032 57522 | — |
-| Debit | Mastercard | 5178 7816 2220 2455 | — |
-
-### Uruguay (MLU)
-
-| Type | Brand | Number | Document |
-|------|-------|--------|----------|
-| Credit | Mastercard | 5031 7557 3453 0604 | CI 12345678 |
-| Credit | Visa | 4509 9535 6623 3704 | CI 12345678 |
-| Debit | Visa | 4410 1036 7243 6886 | — |
-
----
-
-## Update sources
-
-Re-fetch when this reference ages:
-- AR: https://www.mercadopago.com.ar/developers/en/docs/your-integrations/test/cards
-- BR: https://www.mercadopago.com.br/developers/en/docs/your-integrations/test/cards
-- MX: https://www.mercadopago.com.mx/developers/en/docs/your-integrations/test/cards
-- CO: https://www.mercadopago.com.co/developers/en/docs/your-integrations/test/cards
-- PE: https://www.mercadopago.com.pe/developers/en/docs/your-integrations/test/cards
-- UY: https://www.mercadopago.com.uy/developers/en/docs/your-integrations/test/cards
-- CL: https://www.mercadopago.cl/developers/en/docs/your-integrations/test/cards (may require manual access)
+For Checkout Pro with Orders in Chile, use [Test a purchase with a card](https://www.mercadopago.cl/developers/es/docs/checkout-pro-orders/integration-test/test-purchase-with-card).
 
 ---
 
@@ -607,7 +526,7 @@ const result = await payment.create({
     installments: 1,
     payment_method_id: 'visa',
     issuer_id: issuerId,
-    payer: { email: 'buyer@example.com', identification: { type: 'CPF', number: '12345678909' } },
+    payer: { email: 'buyer@example.com', identification: { type: 'CPF', number: payerDocumentNumber } },
     notification_url: 'https://yoursite.com/webhooks/mp',
     external_reference: 'order-uuid',
   },

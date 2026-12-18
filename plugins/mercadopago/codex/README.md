@@ -1,8 +1,13 @@
 # mercadopago
 
-Mercado Pago full-product integration toolkit for Codex. (v1.0.1)
+Mercado Pago full-product integration toolkit for Codex. (v1.0.2)
 
 > **Code scaffolding works without MCP authentication** using bundled references and the official per-country `llms.txt` when it is accessible. MCP is never a prerequisite for scaffold: if a live detail is unavailable, the plugin generates the safe supported structure and labels the limitation rather than inventing it. Credential lookup (`get_credentials`), test-user creation, webhook registration, real-resource operations, and commercial/private-kit access require the authenticated Mercado Pago MCP server — run `codex mcp login mercadopago` only for those selected actions.
+
+## OpenAI directory candidate
+
+Download the versioned ZIP and verify it against this checkout using the
+[package instructions](./publication/README.md).
 
 ## Quick Start
 
@@ -33,7 +38,7 @@ mp-integrate   mp-webhooks    mp-test-setup    mp-review      mp-migrate
 (wizard)       (HMAC + MCP    (create_test_    (quality_      (Instore QR/
                webhook tools)  user + add_      checklist +    Point → Orders
                                money; test      security       API; offline
-                               cards offline)   floor)         WebFetch docs)
+                               DevSite links)   floor)         WebFetch docs)
      │              │              │              │              │
      └──────────────┴──────────────┴──────────────┴──────────────┘
                            │
@@ -61,7 +66,7 @@ mp-integrate   mp-webhooks    mp-test-setup    mp-review      mp-migrate
 |-------|--------------|-----------|
 | `mp-integrate` | Wizard that scaffolds a complete integration for any product (Checkout Pro, Checkout API, Bricks, QR, Point, Subscriptions, Marketplace, Wallet Connect, Money Out, SmartApps). Asks the minimum questions, resolves docs (llms.txt → `references/products.md` → MCP), returns a ready-to-paste bundle. | `search_documentation` |
 | `mp-webhooks` | Receiver pattern with HMAC-SHA256 validation; configures and diagnoses webhooks. | `save_webhook`, `notifications_history` |
-| `mp-test-setup` | Creates test users and loads funds (needs MCP); also returns test cards per country (no MCP needed). Credentials come in `APP_USR-` (Orders API, Checkout Pro, Point, QR) and `TEST-` (Checkout API, Bricks) formats — both valid and actively issued. | `create_test_user`, `add_money_test_user` |
+| `mp-test-setup` | Creates test users and loads funds (needs MCP); also links to official test-card documentation by country (no MCP needed). Credentials come in `APP_USR-` (Orders API, Checkout Pro, Point, QR) and `TEST-` (Checkout API, Bricks) formats — both valid and actively issued. | `create_test_user`, `add_money_test_user` |
 | `mp-review` | Runs the official quality checklist live + a fixed cross-cutting security floor. Suggests `quality_evaluation` when the integration produced a compatible payment/order id. | `quality_checklist`, `quality_evaluation` |
 | `mp-migrate` | Migrates legacy Instore integrations (QR Code and Point) from legacy APIs to the Orders API. Scans the project, proposes a diff, and applies only after confirmation. Works offline via WebFetch of the official migration docs. Lives at `skills/mp-integrate/SKILL-migrate.md`. | WebFetch (official migration docs); `save_webhook` when updating the topic |
 | `mp-connect` | Verifies or starts the OAuth connection to the Mercado Pago MCP. | `application_list`, `authenticate` |

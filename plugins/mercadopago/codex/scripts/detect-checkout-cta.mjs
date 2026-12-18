@@ -23,6 +23,7 @@ function collectFiles(directory) {
     return files;
   }
   for (const entry of entries) {
+    if (entry.isSymbolicLink() || entry.name.startsWith('.env')) continue;
     if (entry.isDirectory() && ignoredDirs.has(entry.name)) continue;
     const absolute = path.join(directory, entry.name);
     if (entry.isDirectory()) files.push(...collectFiles(absolute));

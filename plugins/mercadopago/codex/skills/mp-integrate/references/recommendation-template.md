@@ -69,10 +69,7 @@ Add `.env` to `.gitignore`. Never commit `.env`.
 ```
 
 {if credential_type === 'test':}
-> **Test cards for {country}** (set cardholder name to scenario code):
-> - Visa: `{visa_number}` · CVV `123` · Exp `11/30` → name `APRO` for approval, `FUND` for insufficient funds
-> - Mastercard: `{mc_number}` · CVV `123` · Exp `11/30`
-> - Document: `{document_number}`
+> **Test cards for {country}** — {official Mercado Pago test-card documentation URL for the resolved site}.
 
 **Always include these three UI states:**
 - Loading: while brick initializes and while payment processes
@@ -153,7 +150,7 @@ Key topics for {product}: `{relevant_topics}`
 
 ### Section 4 — Client code
 - Show total amount above the form — always, never skip.
-- If `credential_type=test`: show test card data as inline hints.
+- If `credential_type=test`: link to the official site-specific test-card page.
 - Always include all 3 states: loading, success, error.
 - Never use `CardForm` — use `CardPayment`.
 - `StatusScreen` receives `payment_id`, never `order_id`.

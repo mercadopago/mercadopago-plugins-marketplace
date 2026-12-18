@@ -41,7 +41,7 @@ chat question” when the question meets the criteria above.
 |-------|---------|--------------------------------|
 | `mp-integrate` | Wizard that scaffolds a complete integration (any product, any SDK, any country). | wants to add, build, scaffold, or implement a Mercado Pago flow. |
 | `mp-webhooks` | Receiver pattern + HMAC-SHA256 validation + webhook registration/diagnosis. | mentions webhooks, IPN, signature, notification, or retries. |
-| `mp-test-setup` | Create test users and load funds (needs MCP); also returns test cards per country (no MCP needed). | mentions test users, test credentials, or test cards. |
+| `mp-test-setup` | Create test users and load funds (needs MCP); also links to test-card documentation by country (no MCP needed). | mentions test users, test credentials, or test cards. |
 | `mp-review` | Run the official quality checklist + a fixed security floor. | wants to audit, review, score, or check an existing integration. |
 | `mp-migrate` (`skills/mp-integrate/SKILL-migrate.md`) | Migrate legacy Instore integrations (QR Code and Point) from legacy APIs to the Orders API. | mentions **migrate**, **migrar**, **legacy** or **Instore**, or wants to upgrade an existing QR/Point integration to the Orders API. |
 | `mp-connect` | Check or initiate OAuth access to the Mercado Pago MCP. | asks to connect, authenticate, log in, or verify the Mercado Pago MCP connection. |
@@ -52,9 +52,8 @@ existing Instore (QR/Point) integration, route to `mp-migrate` first, then
 `mp-review` after the migration is applied.
 
 A request only for **test cards** is a direct route to the **Test cards**
-section of `mp-test-setup`: resolve the country and return cards from bundled
-references. Do not ask about an account, app, credentials, or test users; do
-not call MCP unless the bundled country data is genuinely absent.
+section of `mp-test-setup`. Resolve the country and share its official DevSite link.
+Ask only for a missing country. No account setup is needed for a link.
 
 ## Required integration opening — app, credentials, and journey
 
@@ -190,7 +189,7 @@ not authenticated. Behavior differs by target skill:
   require live MCP calls):
   **Exception:** a pure **test-cards lookup** ("test cards for BR", "cartões de
   teste", "tarjetas de prueba") does NOT need MCP — route it to `mp-test-setup`
-  → **Test cards** section, which serves the numbers from the bundled reference.
+  → **Test cards** section, which returns the official documentation link for the site.
   Do not gate it. Creating test users / loading funds still requires MCP.
   1. Call `authenticate` to get the OAuth URL.
   2. Output: *"Connect Mercado Pago to continue: **[Authorize Mercado
@@ -298,8 +297,7 @@ Two hooks ship with the plugin (both require `[features] codex_hooks = true` in
   `mp-review` and CI.
 - **Version notice** (`hooks/check_version.py`, `UserPromptSubmit`) prints a
   one-line notice when the installed plugin version changes. It is silent on a
-  fresh install and on the current version (v1.0.1), and starts notifying from
-  the next version onward.
+  fresh install and repeats the notice only when the installed version changes.
 
 ## Docs source priority
 

@@ -423,16 +423,13 @@ PORT=3000
 ```bash
 node server.js
 # open the separate screen: http://localhost:3000/checkout/payment
-# test card (BR): 4235 6477 2802 5682 | CVV 123 | Exp 11/30 | Name APRO | CPF 12345678909
 ```
 
 ---
 
 ## Test cards by country
 
-Use the `mp-test-setup` skill to obtain test cards for `{country}`. Quick
-reference for Brazil:
-- Visa `4235 6477 2802 5682` · CVV `123` · Exp `11/30` · Name `APRO` · CPF `12345678909`
+Use `mp-test-setup` to share the official test-card page for the developer’s site.
 
 ---
 

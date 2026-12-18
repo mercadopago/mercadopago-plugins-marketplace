@@ -12,6 +12,7 @@ const resolver = path.join(scriptDir, 'resolve-checkout-cta.mjs');
 const validator = path.join(scriptDir, 'validate-checkout-screen.mjs');
 const ctaValidator = path.join(scriptDir, 'validate-checkout-cta.mjs');
 const proServerValidator = path.join(scriptDir, 'validate-checkout-pro-server.mjs');
+const directoryCandidate = process.argv.slice(2).includes('--directory-candidate');
 const pluginRoot = path.resolve(scriptDir, '..');
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mp-checkout-tools-'));
 
@@ -193,12 +194,31 @@ try {
       || !testSetupSource.includes('Pure test-cards request — short circuit')
       || !testSetupSource.includes('one plain-language\nquestion at a time')
       || !integrateSkill.includes('Ask\neach missing dimension in its own plain-language question')
-      || /batches of ≤4|up to 3 questions/i.test(integrateSkill + testSetupSource)
-      || !connectSkill.includes('Attempt `application_list` directly')
-      || !connectSkill.includes('Do **not** call\n`complete_authentication` first')) {
-    throw new Error('Codex must preserve the Claude-equivalent app, credential, journey, connection, and test-card entry flows');
+      || /batches of ≤4|up to 3 questions/i.test(integrateSkill + testSetupSource)) {
+    throw new Error('Codex must preserve app setup, the integration journey, and direct test-card lookup');
   }
-  console.log('PASS claude-entry-flow-parity: app, credentials, journey, MCP connect, and test cards are covered');
+  if (directoryCandidate) {
+    if (!/native Mercado Pago OAuth connection/i.test(connectSkill)
+        || !connectSkill.includes('application_list')
+        || !testSetupSource.includes('Developer Dashboard')
+        || !testSetupSource.includes('manage test balance')
+        || !testSetupSource.includes('${PLUGIN_ROOT}/skills/mp-integrate/references/products.md')
+        || !/Never retrieve, read, print, write or transmit their actual values/i.test(routerSource)) {
+      throw new Error('The directory candidate must use native OAuth, Dashboard account setup, and site-specific test-card documentation');
+    }
+    for (const file of markdownFiles) {
+      if (/\b(?:get_credentials|create_test_user|add_money_test_user|complete_authentication)\b/.test(fs.readFileSync(file, 'utf8'))) {
+        throw new Error(`${path.relative(pluginRoot, file)}: directory instructions reference a manual authentication or credential tool`);
+      }
+    }
+    console.log('PASS directory-entry-flow: native OAuth, Dashboard account setup, and test cards');
+  } else {
+    if (!connectSkill.includes('Attempt `application_list` directly')
+        || !connectSkill.includes('Do **not** call\n`complete_authentication` first')) {
+      throw new Error('Repository installation must preserve the Codex MCP connection flow');
+    }
+    console.log('PASS claude-entry-flow-parity: app, credentials, journey, MCP connect, and test cards are covered');
+  }
   const preferenceInstructionFiles = [
     ...runtimeInstructionFiles,
     'skills/mp-integrate/references/terminology-rules.md',

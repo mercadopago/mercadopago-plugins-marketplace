@@ -187,6 +187,7 @@ sys.exit(0 if unittest.TextTestRunner().run(suite).wasSuccessful() else 1)
 PY_COMMERCE
 
 python3 scripts/generate_catalog.py --check
+python3 "$codex_mp/publication/build.py" --test
 
 if command -v claude >/dev/null 2>&1; then
     (
