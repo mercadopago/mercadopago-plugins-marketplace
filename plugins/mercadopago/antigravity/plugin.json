@@ -1,0 +1,14 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "mercadopago",
+  "displayName": "Mercado Pago",
+  "version": "0.1.0",
+  "description": "Build the Preferences-based Mercado Pago Checkout Pro flow with a server-side preference, hosted redirect, and the official Mercado Pago MCP server.",
+  "logo": "assets/mercadopago-logo.svg",
+  "suggestedPrompts": ["Help me integrate Mercado Pago Checkout Pro into this project."],
+  "author": {"name": "Mercado Pago Developer Experience"},
+  "homepage": "https://www.mercadopago.com/developers",
+  "repository": "https://github.com/mercadopago/mercadopago-plugins-marketplace",
+  "license": "Apache-2.0",
+  "keywords": ["mercadopago", "payments", "checkout"]
+}
